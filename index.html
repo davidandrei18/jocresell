@@ -1,0 +1,1037 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#080808">
+<title>RESSELL1RO 3D | Gold Edition</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;600;700;800&display=swap');
+
+:root{
+ --gold:#f3c45b;
+ --gold2:#ffe5a0;
+ --bg:#080808;
+ --panel:#151515;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080808;color:white;
+ font-family:Inter,Arial,sans-serif;overflow:hidden;
+ user-select:none;
+}
+button{font:inherit;cursor:pointer}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{
+ position:fixed;top:0;left:0;width:100%;z-index:3;
+ padding:15px;pointer-events:none;
+ background:linear-gradient(#000b,transparent);
+}
+.brand{
+ font:900 20px Orbitron,sans-serif;
+ color:var(--gold);letter-spacing:3px;
+ text-shadow:0 0 18px #f3c45b66;
+}
+.toprow{display:flex;justify-content:space-between;align-items:center}
+.stats{display:flex;gap:8px;margin-top:12px}
+.stat{
+ background:#080808b9;border:1px solid #f3c45b55;
+ border-radius:10px;padding:8px 13px;min-width:85px;
+}
+.stat small{display:block;color:#aaa;font-size:9px;letter-spacing:1px}
+.stat b{display:block;color:var(--gold);font:700 15px Orbitron;margin-top:4px}
+.hudButtons{display:flex;gap:7px;pointer-events:auto}
+.iconbtn{
+ background:#161616dd;color:var(--gold);
+ border:1px solid #b58b3e;border-radius:9px;
+ padding:10px 12px;font-size:15px;
+}
+.center{
+ position:fixed;inset:0;z-index:5;display:flex;
+ align-items:center;justify-content:center;padding:18px;
+ background:#0009;backdrop-filter:blur(7px);
+}
+.center.hidden{display:none}
+.dialog{
+ width:min(440px,100%);padding:28px 22px;
+ background:linear-gradient(145deg,#211b10,#0d0d0d);
+ border:1px solid #c69b42;border-radius:20px;
+ text-align:center;box-shadow:0 20px 80px #000;
+}
+h1{
+ font:900 clamp(25px,6vw,40px) Orbitron,sans-serif;
+ color:var(--gold);letter-spacing:2px;margin:0;
+}
+.eyebrow{font-size:10px;color:#c7a45e;letter-spacing:5px;margin:10px 0 22px}
+.dialog p{color:#bbb;font-size:13px;line-height:1.7}
+.btn{
+ padding:14px 22px;border:0;border-radius:10px;
+ background:linear-gradient(130deg,#ffe6a2,#d49b32);
+ color:#171006;font-weight:900;letter-spacing:1px;
+}
+.btn.secondary{
+ background:#242424;color:var(--gold);
+ border:1px solid #6c542b;
+}
+.btn:active{transform:scale(.97)}
+.buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.bottom{
+ position:fixed;bottom:15px;left:0;width:100%;
+ z-index:4;display:flex;justify-content:space-between;
+ align-items:end;padding:0 16px;pointer-events:none;
+}
+.controlgroup{display:flex;gap:9px;pointer-events:auto}
+.control{
+ width:57px;height:57px;border-radius:16px;
+ background:#121212c9;border:1px solid #f3c45b99;
+ color:var(--gold);font-size:22px;
+ backdrop-filter:blur(8px);touch-action:none;
+}
+.control:active{background:#63491b}
+.powers{display:flex;gap:6px;pointer-events:auto}
+.power{
+ background:#121212dd;border:1px solid #c49a46;
+ color:var(--gold);border-radius:9px;padding:9px 10px;
+ font-size:11px;font-weight:bold;
+}
+.power:disabled{opacity:.35}
+.shopModal{
+ position:fixed;inset:0;z-index:8;display:none;
+ background:#000d;align-items:center;justify-content:center;padding:15px;
+}
+.shopModal.show{display:flex}
+.shop{
+ width:min(490px,100%);max-height:85vh;overflow:auto;
+ padding:20px;border-radius:18px;background:#141414;
+ border:1px solid #b68b3d;
+}
+.shophead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.shophead h2{font:700 18px Orbitron;color:var(--gold)}
+.shopitem{
+ display:flex;align-items:center;gap:12px;
+ padding:13px 0;border-bottom:1px solid #ffffff15;
+}
+.shopemoji{font-size:29px;width:40px;text-align:center}
+.shopinfo{flex:1}
+.shopinfo b{font-size:13px}
+.shopinfo small{display:block;color:#888;font-size:10px;margin-top:5px}
+.shopitem button{font-size:10px;padding:9px 12px}
+.tabs{display:flex;gap:6px;margin-bottom:15px}
+.tab{flex:1;padding:10px 5px;background:#252525;border:0;border-radius:8px;color:#aaa;font-size:11px}
+.tab.active{background:#6e5120;color:#ffe4a0}
+.toast{
+ position:fixed;z-index:9;top:120px;left:50%;
+ transform:translateX(-50%);background:#191919;
+ color:var(--gold);border:1px solid #a87d30;
+ border-radius:10px;padding:12px 20px;font-size:12px;
+ opacity:0;pointer-events:none;transition:.25s;
+}
+.toast.show{opacity:1}
+#pauseBtn{font-size:13px}
+@media(min-width:850px){
+ .bottom{padding:0 35px}
+ .control{width:64px;height:64px}
+}
+@media(max-width:500px){
+ .brand{font-size:16px}
+ .stat{min-width:0;padding:7px 9px}
+ .stat b{font-size:12px}
+ .stats{gap:5px}
+ .control{width:51px;height:51px}
+ .bottom{padding:0 10px}
+ .power{padding:8px 7px;font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div class="hud">
+ <div class="toprow">
+  <div>
+   <div class="brand">RESSELL1RO</div>
+   <div style="font-size:9px;letter-spacing:3px;color:#aaa;margin-top:5px">3D GOLD EDITION</div>
+  </div>
+  <div class="hudButtons">
+   <button class="iconbtn" onclick="openShop()">👟 SHOP</button>
+   <button class="iconbtn" id="pauseBtn" onclick="pauseGame()">Ⅱ</button>
+  </div>
+ </div>
+ <div class="stats">
+  <div class="stat"><small>SCORE</small><b id="score">0</b></div>
+  <div class="stat"><small>BEST</small><b id="best">0</b></div>
+  <div class="stat"><small>COINS</small><b id="coins">0</b></div>
+ </div>
+</div>
+
+<div class="bottom">
+ <div class="controlgroup">
+  <button class="control" id="left">←</button>
+  <button class="control" id="jump">↑</button>
+  <button class="control" id="right">→</button>
+  <button class="control" id="slide">↓</button>
+ </div>
+ <div class="powers">
+  <button class="power" id="magnetBtn">🧲 0</button>
+  <button class="power" id="shieldBtn">🛡️ 0</button>
+  <button class="power" id="multiBtn">⚡ 0</button>
+ </div>
+</div>
+
+<div class="center" id="overlay">
+ <div class="dialog">
+  <h1>RESSELL1RO</h1>
+  <div class="eyebrow">SNEAKER RUN • 3D LUXURY</div>
+  <p id="message">
+   Intră în lumea RESSELL1RO.<br>
+   Aleargă, evită obstacolele și colectează sneakers și monede.
+  </p>
+  <div class="buttons">
+   <button class="btn" id="startBtn">START GAME</button>
+   <button class="btn secondary" onclick="openShop()">SNEAKER SHOP</button>
+  </div>
+  <p style="font-size:10px;color:#777;margin-top:20px">
+   PC: ← → ↑ ↓ sau WASD<br>
+   TELEFON: butoanele de pe ecran
+  </p>
+ </div>
+</div>
+
+<div class="shopModal" id="shopModal">
+ <div class="shop">
+  <div class="shophead">
+   <h2>👟 LUXURY STORE</h2>
+   <button class="iconbtn" onclick="closeShop()">✕</button>
+  </div>
+  <div class="tabs">
+   <button class="tab active" onclick="setTab('skins',this)">SKINS</button>
+   <button class="tab" onclick="setTab('powers',this)">POWER-UPS</button>
+   <button class="tab" onclick="setTab('ranking',this)">RANKING</button>
+  </div>
+  <div id="shopContent"></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================
+   SAVE SYSTEM
+========================= */
+const defaults={
+ coins:0,best:0,skin:'gold',
+ owned:['gold'],
+ powers:{magnet:0,shield:0,multi:0},
+ runs:0
+};
+let data;
+try{
+ data={...defaults,...JSON.parse(localStorage.getItem('r1_3d_save')||'{}')};
+ data.powers={...defaults.powers,...data.powers};
+ data.owned=data.owned||['gold'];
+}catch(e){data={...defaults,powers:{...defaults.powers}}}
+
+function save(){
+ localStorage.setItem('r1_3d_save',JSON.stringify(data));
+ updateHUD();
+}
+const skins=[
+ {id:'gold',name:'Classic Gold',price:0,color:0xe9b84e,emoji:'👟'},
+ {id:'ice',name:'Ice Diamond',price:150,color:0x79dfff,emoji:'💎'},
+ {id:'fire',name:'Fire Edition',price:250,color:0xff633b,emoji:'🔥'},
+ {id:'shadow',name:'Black Shadow',price:350,color:0x55516d,emoji:'🖤'},
+ {id:'royal',name:'Royal Purple',price:500,color:0xa36aff,emoji:'👑'},
+ {id:'neon',name:'Neon Runner',price:700,color:0x6dff9c,emoji:'⚡'}
+];
+const powerPrices={magnet:100,shield:120,multi:150};
+let shopTab='skins',shopWasRunning=false;
+
+/* =========================
+   THREE.JS SCENE
+========================= */
+const canvas=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x08090e);
+scene.fog=new THREE.Fog(0x08090e,28,105);
+
+const camera=new THREE.PerspectiveCamera(
+  sixty(),window.innerWidth/window.innerHeight,.1,180
+);
+function sixty(){return 62}
+camera.position.set(0,5.3,11);
+camera.lookAt(0,1,-7);
+
+const renderer=new THREE.WebGLRenderer({
+ canvas,antialias:true,alpha:false
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.35;
+
+/* LIGHTING */
+scene.add(new THREE.HemisphereLight(0xb9c9ff,0x21180b,2.0));
+const keyLight=new THREE.DirectionalLight(0xffd88a,3.2);
+keyLight.position.set(-5,12,8);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(1024,1024);
+scene.add(keyLight);
+const rimLight=new THREE.PointLight(0xffbb42,65,35);
+rimLight.position.set(5,5,-10);
+scene.add(rimLight);
+const blueLight=new THREE.PointLight(0x426bff,45,30);
+blueLight.position.set(-7,4,-17);
+scene.add(blueLight);
+
+/* MATERIALS */
+const mat=(color,metalness=0,roughness=.65)=>new THREE.MeshStandardMaterial({
+ color,metalness,roughness
+});
+const goldMat=mat(0xe4b64d,.8,.25);
+const roadMat=mat(0x171719,.15,.85);
+const blackMat=mat(0x101014,.2,.4);
+const whiteMat=mat(0xf1eee5,.15,.45);
+
+/* WORLD */
+const world=new THREE.Group();
+scene.add(world);
+
+const road=new THREE.Mesh(
+ new THREE.PlaneGeometry(10,180),
+ roadMat
+);
+road.rotation.x=-Math.PI/2;
+road.position.set(0,-.08,-65);
+road.receiveShadow=true;
+world.add(road);
+
+// Road borders
+for(const x of [-5,5]){
+ const line=new THREE.Mesh(
+  new THREE.BoxGeometry(.12,.06,180),goldMat
+ );
+ line.position.set(x,.01,-65);
+ world.add(line);
+}
+
+// Lane markings
+const laneMarks=[];
+for(let z=-145;z<20;z+=7){
+ for(const x of [-1.6,1.6]){
+  const m=new THREE.Mesh(
+   new THREE.BoxGeometry(.055,.025,3),goldMat
+  );
+  m.position.set(x,.015,z);
+  world.add(m);laneMarks.push(m);
+ }
+}
+
+// City buildings
+const buildings=[];
+const buildingMaterials=[
+ mat(0x171820,.25,.7),mat(0x24212a,.3,.65),
+ mat(0x191711,.35,.55),mat(0x24252c,.25,.7)
+];
+for(let side of [-1,1]){
+ for(let i=0;i<18;i++){
+  const h=5+Math.random()*17;
+  const w=2+Math.random()*3;
+  const b=new THREE.Mesh(
+   new THREE.BoxGeometry(w,h,3+Math.random()*3),
+   buildingMaterials[i%4]
+  );
+  b.position.set(side*(7+Math.random()*7),h/2-0.1,-i*9-5);
+  b.castShadow=true;
+  scene.add(b);buildings.push(b);
+
+  // Golden windows
+  for(let j=0;j<4;j++){
+   const win=new THREE.Mesh(
+    new THREE.BoxGeometry(.28,.5,.035),
+    new THREE.MeshBasicMaterial({color:0xc99b3b})
+   );
+   win.position.set(
+    b.position.x+(Math.random()-.5)*w*.55,
+    1+j*1.6,
+    b.position.z+1.53
+   );
+   scene.add(win);buildings.push(win);
+  }
+ }
+}
+
+// Decorative street lights
+const lamps=[];
+for(let side of [-1,1]){
+ for(let i=0;i<10;i++){
+  const group=new THREE.Group();
+  const pole=new THREE.Mesh(
+   new THREE.CylinderGeometry(.055,.08,4,8),blackMat
+  );
+  pole.position.y=2;
+  group.add(pole);
+  const arm=new THREE.Mesh(
+   new THREE.BoxGeometry(.9,.07,.07),goldMat
+  );
+  arm.position.set(-side*.35,3.9,0);
+  group.add(arm);
+  const light=new THREE.Mesh(
+   new THREE.SphereGeometry(.14,10,10),
+   new THREE.MeshBasicMaterial({color:0xffd47c})
+  );
+  light.position.set(-side*.75,3.8,0);
+  group.add(light);
+  group.position.set(side*5.7,0,-i*16-4);
+  scene.add(group);lamps.push(group);
+ }
+}
+
+/* =========================
+   SNEAKER CHARACTER MODEL
+========================= */
+const player=new THREE.Group();
+scene.add(player);
+player.position.set(0,0,3.5);
+
+function makeSneaker(color){
+ const g=new THREE.Group();
+ const upper=mat(color,.42,.3);
+ const sole=mat(0xe7dfce,.1,.4);
+ const trim=mat(0x171717,.35,.3);
+
+ // Sole
+ const base=new THREE.Mesh(
+  new THREE.BoxGeometry(1.35,.2,.65),sole
+ );
+ base.position.set(0,.27,0);
+ g.add(base);
+
+ // Main shoe body
+ const body=new THREE.Mesh(
+  new THREE.BoxGeometry(1.18,.48,.6),upper
+ );
+ body.position.set(0,.55,-.03);
+ body.scale.set(1,1,1);
+ g.add(body);
+
+ // Rounded toe
+ const toe=new THREE.Mesh(
+  new THREE.SphereGeometry(.31,18,14),upper
+ );
+ toe.scale.set(1,.7,1.1);
+ toe.position.set(0,.48,-.4);
+ g.add(toe);
+
+ // Heel
+ const heel=new THREE.Mesh(
+  new THREE.BoxGeometry(.48,.53,.42),trim
+ );
+ heel.position.set(0,.57,.29);
+ g.add(heel);
+
+ // Gold side stripe
+ const stripe=new THREE.Mesh(
+  new THREE.BoxGeometry(.035,.22,.46),
+  goldMat
+ );
+ stripe.position.set(.602,.56,-.04);
+ g.add(stripe);
+
+ // Laces
+ for(let i=0;i<4;i++){
+  const lace=new THREE.Mesh(
+   new THREE.BoxGeometry(.34,.035,.045),whiteMat
+  );
+  lace.position.set(0,.82,-.25+i*.12);
+  g.add(lace);
+ }
+
+ // Logo
+ const logo=new THREE.Mesh(
+  new THREE.BoxGeometry(.08,.08,.04),goldMat
+ );
+ logo.position.set(.62,.67,.12);
+ g.add(logo);
+
+ g.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
+ });
+ return g;
+}
+let shoe=makeSneaker(skins.find(s=>s.id===data.skin).color);
+shoe.rotation.y=-.12;
+shoe.scale.set(1.1,1.1,1.1);
+player.add(shoe);
+
+const playerShadow=new THREE.Mesh(
+ new THREE.CircleGeometry(.65,24),
+ new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35})
+);
+playerShadow.rotation.x=-Math.PI/2;
+playerShadow.position.set(0,.02,0);
+player.add(playerShadow);
+
+// Power shield
+const shieldMesh=new THREE.Mesh(
+ new THREE.SphereGeometry(1.15,24,20),
+ new THREE.MeshBasicMaterial({
+  color:0x6bdcff,wireframe:true,transparent:true,opacity:.35
+ })
+);
+shieldMesh.position.y=.65;
+shieldMesh.visible=false;
+player.add(shieldMesh);
+
+function changeSkin(id){
+ const s=skins.find(x=>x.id===id);
+ if(!s)return;
+ player.remove(shoe);
+ shoe=makeSneaker(s.color);
+ shoe.rotation.y=-.12;
+ shoe.scale.set(1.1,1.1,1.1);
+ player.add(shoe);
+ data.skin=id;save();
+}
+
+/* =========================
+   OBJECT FACTORY
+========================= */
+const obstacles=[];
+const collectibles=[];
+const particles=[];
+const lanes=[-3.1,0,3.1];
+
+function createObstacle(type,lane,z){
+ const group=new THREE.Group();
+ let mesh;
+ if(type==='box'){
+  mesh=new THREE.Mesh(
+   new THREE.BoxGeometry(1.45,1.4,1.2),
+   mat(0x9b713a,.25,.7)
+  );
+  mesh.position.y=.7;
+  const band=new THREE.Mesh(
+   new THREE.BoxGeometry(1.48,.13,1.23),goldMat
+  );
+  band.position.y=.7;group.add(band);
+ }else if(type==='barrier'){
+  mesh=new THREE.Mesh(
+   new THREE.BoxGeometry(1.8,.65,.6),
+   mat(0xb78a3f,.6,.35)
+  );
+  mesh.position.y=1.1;
+ }else{
+  mesh=new THREE.Mesh(
+   new THREE.BoxGeometry(1.7,.45,.8),
+   mat(0x303038,.3,.5)
+  );
+  mesh.position.y=.22;
+ }
+ group.add(mesh);
+ mesh.castShadow=true;
+ group.position.set(lanes[lane],0,z);
+ scene.add(group);
+ obstacles.push({group,type,lane,hit:false});
+}
+function createCoin(lane,z,y=1.4){
+ const group=new THREE.Group();
+ const ring=new THREE.Mesh(
+  new THREE.TorusGeometry(.36,.1,10,24),
+  goldMat
+ );
+ group.add(ring);
+ const center=new THREE.Mesh(
+  new THREE.CylinderGeometry(.19,.19,.09,20),
+  mat(0xffdc81,.8,.2)
+ );
+ center.rotation.x=Math.PI/2;
+ group.add(center);
+ group.position.set(lanes[lane],y,z);
+ scene.add(group);
+ collectibles.push({group,type:'coin',taken:false,lane});
+}
+function createPower(lane,z){
+ const group=new THREE.Group();
+ const sphere=new THREE.Mesh(
+  new THREE.IcosahedronGeometry(.42,1),
+  new THREE.MeshStandardMaterial({
+   color:0x69cfff,emissive:0x164b80,emissiveIntensity:2,
+   metalness:.5,roughness:.2
+  })
+ );
+ group.add(sphere);
+ group.position.set(lanes[lane],1.6,z);
+ scene.add(group);
+ collectibles.push({group,type:'power',taken:false,lane});
+}
+function burst(position,color=0xf5c451){
+ for(let i=0;i<12;i++){
+  const p=new THREE.Mesh(
+   new THREE.SphereGeometry(.055,6,6),
+   new THREE.MeshBasicMaterial({color})
+  );
+  p.position.copy(position);
+  scene.add(p);
+  particles.push({
+   mesh:p,
+   velocity:new THREE.Vector3(
+    (Math.random()-.5)*5,
+    Math.random()*4,
+    (Math.random()-.5)*5
+   ),
+   life:.7
+  });
+ }
+}
+
+/* =========================
+   GAME STATE
+========================= */
+let running=false,paused=false,over=false;
+let score=0,runCoins=0,speed=15;
+let lane=1,targetX=0;
+let verticalVelocity=0,jumping=false,sliding=0;
+let spawnTimer=0,coinTimer=0;
+let powerTimers={magnet:0,shield:0,multi:0};
+let lastTime=0;
+let elapsed=0;
+
+function start(){
+ if(running)return;
+ reset();
+ running=true;paused=false;over=false;
+ $('overlay').classList.add('hidden');
+}
+function reset(){
+ score=0;runCoins=0;speed=15;lane=1;targetX=0;
+ verticalVelocity=0;jumping=false;sliding=0;
+ spawnTimer=1;coinTimer=.5;elapsed=0;
+ powerTimers={magnet:0,shield:0,multi:0};
+ player.position.set(0,0,3.5);
+ shoe.position.set(0,0,0);
+ shoe.scale.set(1.1,1.1,1.1);
+ obstacles.forEach(o=>scene.remove(o.group));obstacles.length=0;
+ collectibles.forEach(o=>scene.remove(o.group));collectibles.length=0;
+ updateHUD();
+}
+function moveLane(dir){
+ if(!running||paused)return;
+ lane=Math.max(0,Math.min(2,lane+dir));
+ targetX=lanes[lane];
+}
+function jump(){
+ if(!running||paused||jumping||sliding>0)return;
+ jumping=true;verticalVelocity=10.5;
+ sound(380,.1);
+}
+function slide(){
+ if(!running||paused||jumping)return;
+ sliding=.75;
+}
+function pauseGame(){
+ if(!running)return;
+ paused=!paused;
+ if(paused){
+  $('overlay').classList.remove('hidden');
+  $('message').textContent='Jocul este oprit. Apasă continuă când ești pregătit.';
+  $('startBtn').textContent='CONTINUĂ';
+ }else{
+  $('overlay').classList.add('hidden');
+ }
+}
+function gameOver(){
+ running=false;over=true;
+ const finalScore=Math.floor(score);
+ data.runs++;
+ if(finalScore>data.best)data.best=finalScore;
+ data.coins+=runCoins;
+ save();
+ addRanking(finalScore);
+ $('overlay').classList.remove('hidden');
+ $('message').innerHTML=
+  `GAME OVER<br><br>Scor: <b style="color:#f3c45b">${finalScore}</b><br>`+
+  `Monede colectate: <b style="color:#f3c45b">${runCoins}</b><br>`+
+  `Record personal: ${data.best}`;
+ $('startBtn').textContent='PLAY AGAIN';
+ sound(110,.3);
+}
+function addRanking(s){
+ const key='r1_3d_ranking';
+ const arr=JSON.parse(localStorage.getItem(key)||'[]');
+ arr.push({score:s,date:new Date().toLocaleDateString('ro-RO')});
+ arr.sort((a,b)=>b.score-a.score);
+ localStorage.setItem(key,JSON.stringify(arr.slice(0,10)));
+}
+
+/* =========================
+   POWERS
+========================= */
+function activatePower(type){
+ if(!running||paused)return;
+ if(data.powers[type]<=0){
+  toast('Nu ai acest power-up!');return;
+ }
+ data.powers[type]--;
+ powerTimers[type]=type==='shield'?12:10;
+ if(type==='shield')shieldMesh.visible=true;
+ save();sound(750,.15);
+ toast({
+  magnet:'MAGNET ACTIVAT!',
+  shield:'SCUT ACTIVAT!',
+  multi:'MULTIPLICATOR x2!'
+ }[type]);
+}
+function updatePowers(dt){
+ for(const k of Object.keys(powerTimers)){
+  powerTimers[k]=Math.max(0,powerTimers[k]-dt);
+ }
+ shieldMesh.visible=powerTimers.shield>0;
+}
+
+/* =========================
+   SHOP
+========================= */
+function openShop(){
+ shopWasRunning=running;
+ if(running){running=false}
+ $('shopModal').classList.add('show');
+ setTab('skins');
+}
+function closeShop(){
+ $('shopModal').classList.remove('show');
+ if(shopWasRunning&&!over){running=true;paused=false}
+ shopWasRunning=false;
+}
+function setTab(tab,button){
+ shopTab=tab;
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+ if(button)button.classList.add('active');
+ else document.querySelectorAll('.tab')[tab==='skins'?0:tab==='powers'?1:2].classList.add('active');
+ renderShop();
+}
+function renderShop(){
+ const root=$('shopContent');
+ if(shopTab==='skins'){
+  root.innerHTML=skins.map(s=>{
+   const owned=data.owned.includes(s.id);
+   const active=data.skin===s.id;
+   return `<div class="shopitem">
+    <div class="shopemoji">${s.emoji}</div>
+    <div class="shopinfo"><b>${s.name}</b><small>${s.price===0?'FREE':s.price+' COINS'}</small></div>
+    <button class="btn ${active?'secondary':''}" data-skin="${s.id}">
+     ${active?'EQUIPPED':owned?'USE':s.price+' 🪙'}
+    </button>
+   </div>`;
+  }).join('');
+  root.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>buySkin(b.dataset.skin));
+ }else if(shopTab==='powers'){
+  root.innerHTML=Object.entries(powerPrices).map(([k,p])=>{
+   const icons={magnet:'🧲',shield:'🛡️',multi:'⚡'};
+   const names={magnet:'Magnet',shield:'Shield',multi:'Double Score'};
+   return `<div class="shopitem">
+    <div class="shopemoji">${icons[k]}</div>
+    <div class="shopinfo"><b>${names[k]}</b><small>Inventory: ${data.powers[k]}</small></div>
+    <button class="btn" data-power="${k}">${p} 🪙</button>
+   </div>`;
+  }).join('');
+  root.querySelectorAll('[data-power]').forEach(b=>b.onclick=()=>buyPower(b.dataset.power));
+ }else{
+  const arr=JSON.parse(localStorage.getItem('r1_3d_ranking')||'[]');
+  root.innerHTML=arr.length?arr.map((r,i)=>`
+   <div class="shopitem">
+    <div class="shopemoji">${['🥇','🥈','🥉','🏅','🏅'][Math.min(i,4)]}</div>
+    <div class="shopinfo"><b>Locul ${i+1}</b><small>${r.date}</small></div>
+    <b style="color:#f3c45b">${r.score}</b>
+   </div>`).join(''):'<p style="color:#aaa">Joacă pentru a crea primul tău record!</p>';
+ }
+}
+function buySkin(id){
+ const s=skins.find(x=>x.id===id);
+ if(data.owned.includes(id)){
+  changeSkin(id);renderShop();toast('Skin echipat!');return;
+ }
+ if(data.coins<s.price){toast('Nu ai suficiente monede!');return}
+ data.coins-=s.price;data.owned.push(id);
+ changeSkin(id);renderShop();sound(800);
+}
+function buyPower(k){
+ const p=powerPrices[k];
+ if(data.coins<p){toast('Nu ai suficiente monede!');return}
+ data.coins-=p;data.powers[k]++;save();renderShop();sound(800);
+}
+
+/* =========================
+   COLLISION & UPDATE
+========================= */
+function update(dt){
+ if(!running||paused)return;
+ elapsed+=dt;
+ score+=dt*speed*.8;
+ speed=Math.min(30,15+score/200);
+ player.position.x=THREE.MathUtils.damp(
+  player.position.x,targetX,12,dt
+ );
+
+ // Jump physics
+ if(jumping){
+  verticalVelocity-=27*dt;
+  player.position.y+=verticalVelocity*dt;
+  if(player.position.y<=0){
+   player.position.y=0;verticalVelocity=0;jumping=false;
+  }
+ }
+ if(sliding>0){
+  sliding=Math.max(0,sliding-dt);
+  shoe.scale.y=.58;
+  shoe.position.y=-.25;
+ }else{
+  shoe.scale.y=1.1;
+  shoe.position.y=0;
+ }
+
+ // Running animation
+ if(!jumping){
+  shoe.rotation.z=Math.sin(elapsed*14)*.045;
+  shoe.rotation.x=Math.sin(elapsed*14)*.035;
+ }else{
+  shoe.rotation.z=-.12;
+ }
+
+ updatePowers(dt);
+
+ // World motion
+ laneMarks.forEach(m=>{
+  m.position.z+=speed*dt;
+  if(m.position.z>12)m.position.z-=154;
+ });
+ buildings.forEach(b=>{
+  b.position.z+=speed*dt*.65;
+  if(b.position.z>12)b.position.z-=170;
+ });
+ lamps.forEach(l=>{
+  l.position.z+=speed*dt;
+  if(l.position.z>15)l.position.z-=160;
+ });
+
+ // Spawn obstacles
+ spawnTimer-=dt;
+ if(spawnTimer<=0){
+  const l=Math.floor(Math.random()*3);
+  const types=['box','barrier','low'];
+  const type=types[Math.floor(Math.random()*types.length)];
+  createObstacle(type,l,-75);
+  if(Math.random()<.45){
+   const coinLane=(l+1+Math.floor(Math.random()*2))%3;
+   for(let i=0;i<5;i++)createCoin(coinLane,-85-i*3,1.2+(i%2)*.4);
+  }
+  spawnTimer=Math.max(.85,1.65-(speed-15)*.025)+Math.random()*.55;
+ }
+ coinTimer-=dt;
+ if(coinTimer<=0){
+  const l=Math.floor(Math.random()*3);
+  if(Math.random()<.17)createPower(l,-75);
+  else createCoin(l,-75,1.3+Math.random()*1.1);
+  coinTimer=.8+Math.random()*.65;
+ }
+
+ // Move obstacles
+ for(let i=obstacles.length-1;i>=0;i--){
+  const o=obstacles[i];
+  o.group.position.z+=speed*dt;
+  const dx=Math.abs(player.position.x-o.group.position.x);
+  const dz=Math.abs(player.position.z-o.group.position.z);
+  if(dx<1.05&&dz<1.05&&!o.hit){
+   let safe=false;
+   if(o.type==='low'&&jumping&&player.position.y>.8)safe=true;
+   if(o.type==='barrier'&&sliding>0)safe=true;
+   if(powerTimers.shield>0){
+    powerTimers.shield=0;shieldMesh.visible=false;safe=true;
+    burst(o.group.position.clone(),0x76dfff);
+   }
+   if(!safe){gameOver();return}
+   o.hit=true;
+   scene.remove(o.group);obstacles.splice(i,1);continue;
+  }
+  if(o.group.position.z>12){
+   scene.remove(o.group);obstacles.splice(i,1);
+  }
+ }
+
+ // Collectibles
+ for(let i=collectibles.length-1;i>=0;i--){
+  const c=collectibles[i];
+  c.group.position.z+=speed*dt;
+  c.group.rotation.y+=dt*2.7;
+  c.group.position.y+=Math.sin(elapsed*4+i)*dt*.15;
+  let dx=Math.abs(player.position.x-c.group.position.x);
+  let dz=Math.abs(player.position.z-c.group.position.z);
+  if(powerTimers.magnet>0&&c.type==='coin'){
+   if(Math.sqrt(dx*dx+dz*dz)<13){
+    c.group.position.x=THREE.MathUtils.damp(c.group.position.x,player.position.x,7,dt);
+    c.group.position.z=THREE.MathUtils.damp(c.group.position.z,player.position.z,7,dt);
+    dx=Math.abs(player.position.x-c.group.position.x);
+    dz=Math.abs(player.position.z-c.group.position.z);
+   }
+  }
+  if(dx<1.1&&dz<1.15&&Math.abs(player.position.y+1-c.group.position.y)<2){
+   if(c.type==='coin'){
+    runCoins+=powerTimers.multi>0?2:1;
+    burst(c.group.position.clone(),0xf5c451);
+    sound(700,.07);
+   }else{
+    const options=['magnet','shield','multi'];
+    const p=options[Math.floor(Math.random()*3)];
+    data.powers[p]++;
+    save();toast('POWER-UP +1!');
+   }
+   scene.remove(c.group);collectibles.splice(i,1);continue;
+  }
+  if(c.group.position.z>12){
+   scene.remove(c.group);collectibles.splice(i,1);
+  }
+ }
+
+ // Particles
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.life-=dt;
+  p.mesh.position.addScaledVector(p.velocity,dt);
+  p.velocity.y-=5*dt;
+  if(p.life<=0){
+   scene.remove(p.mesh);particles.splice(i,1);
+  }
+ }
+ updateHUD();
+}
+
+/* =========================
+   HUD / AUDIO
+========================= */
+function $(id){return document.getElementById(id)}
+function updateHUD(){
+ $('score').textContent=Math.floor(score);
+ $('best').textContent=data.best;
+ $('coins').textContent=data.coins+(running?runCoins:0);
+ $('magnetBtn').textContent='🧲 '+data.powers.magnet;
+ $('shieldBtn').textContent='🛡️ '+data.powers.shield;
+ $('multiBtn').textContent='⚡ '+data.powers.multi;
+}
+let audio;
+function sound(freq=500,duration=.08){
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  const osc=audio.createOscillator(),gain=audio.createGain();
+  osc.type='sine';osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.07,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.connect(gain);gain.connect(audio.destination);
+  osc.start();osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+let toastTimer;
+function toast(text){
+ const t=$('toast');
+ t.textContent=text;t.classList.add('show');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>t.classList.remove('show'),1400);
+}
+
+/* =========================
+   INPUTS
+========================= */
+$('startBtn').onclick=()=>{
+ if(paused){
+  paused=false;running=true;$('overlay').classList.add('hidden');return;
+ }
+ start();
+};
+$('left').onpointerdown=e=>{e.preventDefault();moveLane(-1)};
+$('right').onpointerdown=e=>{e.preventDefault();moveLane(1)};
+$('jump').onpointerdown=e=>{e.preventDefault();jump()};
+$('slide').onpointerdown=e=>{e.preventDefault();slide()};
+$('magnetBtn').onclick=()=>activatePower('magnet');
+$('shieldBtn').onclick=()=>activatePower('shield');
+$('multiBtn').onclick=()=>activatePower('multi');
+
+window.addEventListener('keydown',e=>{
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();
+ if(e.repeat)return;
+ switch(e.code){
+  case'ArrowLeft':case'KeyA':moveLane(-1);break;
+  case'ArrowRight':case'KeyD':moveLane(1);break;
+  case'ArrowUp':case'KeyW':case'Space':jump();break;
+  case'ArrowDown':case'KeyS':slide();break;
+  case'KeyP':pauseGame();break;
+  case'Digit1':activatePower('magnet');break;
+  case'Digit2':activatePower('shield');break;
+  case'Digit3':activatePower('multi');break;
+ }
+});
+
+// Swipe controls
+let touchStart=null;
+canvas.addEventListener('touchstart',e=>{
+ const t=e.changedTouches[0];
+ touchStart={x:t.clientX,y:t.clientY};
+},{passive:true});
+canvas.addEventListener('touchend',e=>{
+ if(!touchStart)return;
+ const t=e.changedTouches[0];
+ const dx=t.clientX-touchStart.x;
+ const dy=t.clientY-touchStart.y;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>25){
+  if(Math.abs(dx)>Math.abs(dy))moveLane(dx>0?1:-1);
+  else if(dy<0)jump();else slide();
+ }
+ touchStart=null;
+},{passive:true});
+
+/* =========================
+   RENDER LOOP
+========================= */
+function animate(time){
+ requestAnimationFrame(animate);
+ const dt=Math.min((time-lastTime)/1000||0,.04);
+ lastTime=time;
+ update(dt);
+ // Camera follows player
+ camera.position.x=THREE.MathUtils.damp(
+  camera.position.x,player.position.x*.24,3,dt
+ );
+ camera.lookAt(player.position.x*.18,1.0,-7);
+ // Shield animation
+ shieldMesh.rotation.y+=dt;
+ // Road shimmer
+ rimLight.intensity=65+Math.sin(time*.001)*8;
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+window.addEventListener('resize',()=>{
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(window.innerWidth,window.innerHeight);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8));
+});
+
+// Initial state
+updateHUD();
+renderShop();
+</script>
+</body>
+</html>

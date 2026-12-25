@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RESSELL1RO | Street Run</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d16;color:#fff;font-family:Inter,Arial,sans-serif;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;z-index:5;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{min-width:88px;padding:9px 13px;border:1px solid #ffffff25;border-radius:13px;background:#101a2acc;backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005}
+.stat{font-size:10px;letter-spacing:1.5px;color:#aab8ca}.value{font-size:20px;font-weight:800;margin-top:3px;color:#fff}
+#brand{position:fixed;top:94px;left:50%;transform:translateX(-50%);z-index:4;font-size:10px;letter-spacing:5px;color:#e8c477;text-shadow:0 2px 8px #000;white-space:nowrap;pointer-events:none}
+#overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,#05091488,#050914d9)}
+#menu{width:min(440px,100%);padding:30px 25px;text-align:center;border-radius:24px;border:1px solid #d5b36c55;background:linear-gradient(145deg,#17243aef,#080f1def);box-shadow:0 25px 90px #000b}
+h1{margin:0;color:#f1d18a;font-size:clamp(30px,8vw,42px);letter-spacing:3px;font-weight:900;text-shadow:0 4px 20px #d39a3540}
+.subtitle{margin:8px 0 22px;color:#9eb0c8;font-size:11px;letter-spacing:4px}
+.intro{color:#c6d0df;font-size:14px;line-height:1.65;margin:0 0 22px}
+button{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#ffe6a5,#c89137);color:#151c28}
+button:active{transform:scale(.97)}#startBtn{width:100%;padding:16px;font-size:16px;letter-spacing:1px}
+#shopBtn,#backBtn{width:100%;margin-top:10px;background:#1a2b44;color:#f2d38c;border:1px solid #d5b36c55}
+#shop{display:none;margin-top:14px;padding:10px;border-radius:14px;background:#080f1dcc;border:1px solid #ffffff1a;max-height:210px;overflow:auto}
+.skin{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #ffffff14;font-size:12px}.skin:last-child{border:0}.skin button{font-size:10px;padding:8px 10px}
+#hint{font-size:11px;line-height:1.8;color:#8192a9;margin-top:19px}
+#gameOver{display:none}#finalScore{color:#cbd6e5;line-height:1.7}
+#mobileControls{position:fixed;z-index:6;left:0;right:0;bottom:18px;display:flex;justify-content:space-between;padding:0 17px;pointer-events:none}
+.controlGroup{display:flex;gap:8px}.mobileBtn{width:55px;height:55px;border-radius:17px;background:#111f35dc;color:#f5d17c;border:1px solid #d8b15d80;font-size:21px;pointer-events:auto;touch-action:none}
+#soundBtn{position:fixed;right:14px;top:88px;z-index:6;padding:9px 12px;border-radius:10px;background:#111f35dc;color:#f5d17c;border:1px solid #d8b15d80;font-size:11px}
+@media(min-width:850px){#mobileControls{opacity:.35}.mobileBtn{width:48px;height:48px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="panel"><div class="stat">DISTANȚĂ</div><div class="value" id="score">0 m</div></div>
+ <div class="panel"><div class="stat">MONede</div><div class="value" id="coins">0</div></div>
+ <div class="panel"><div class="stat">RECORD</div><div class="value" id="best">0 m</div></div>
+</div>
+<div id="brand">RESSELL1RO • STREET RUN</div>
+<button id="soundBtn">♫ SUNET: ON</button>
+<div id="overlay"><div id="menu">
+ <h1>RESSELL1RO</h1><div class="subtitle">STREET RUN • CITY EDITION</div>
+ <div id="mainMenu">
+  <p class="intro">Intră în oraș, evită traficul, sari peste obstacole și strânge monede. Cât reziști pe străzi?</p>
+  <button id="startBtn">ÎNCEPE JOCUL</button><button id="shopBtn">MAGAZIN SKIN-URI</button><div id="shop"></div>
+  <div id="hint">← → Schimbă banda &nbsp; • &nbsp; ↑ Sare &nbsp; • &nbsp; ↓ Alunecă<br>Pe telefon: swipe sau butoanele de jos</div>
+ </div>
+ <div id="gameOver"><h2 style="color:#ffd477;font-size:28px">GAME OVER</h2><p id="finalScore"></p><button id="restartBtn" style="width:100%">JOACĂ DIN NOU</button><button id="backBtn">MENIU</button></div>
+</div></div>
+<div id="mobileControls"><div class="controlGroup"><button class="mobileBtn" id="leftBtn">←</button><button class="mobileBtn" id="rightBtn">→</button></div><div class="controlGroup"><button class="mobileBtn" id="slideBtn">↓</button><button class="mobileBtn" id="jumpBtn">↑</button></div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ab5cc);
+scene.fog=new THREE.Fog(0x9ab5cc,48,175);
+const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,260);
+function sixty(){return 62}
+camera.position.set(0,5.3,11.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+const clock=new THREE.Clock();
+const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+scene.add(new THREE.HemisphereLight(0xdceeff,0x35303a,2.1));
+const sun=new THREE.DirectionalLight(0xffe4bd,3.2);sun.position.set(-12,22,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.bias=-.0002;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x83baff,1.1);fill.position.set(8,8,-10);scene.add(fill);
+const lanes=[-2.15,0,2.15];let lane=1,running=false,speed=19,distance=0,coins=0,spawn=0,coinSpawn=0,jumpV=0,jumping=false,sliding=false,slideTime=0,soundOn=true;
+let best=Number(localStorage.getItem('ressell_best')||0),wallet=Number(localStorage.getItem('ressell_wallet')||0),skin=localStorage.getItem('ressell_skin')||'street';
+const $=id=>document.getElementById(id);$('best').textContent=best+' m';
+
+const roadMat=mat(0x303943,.95),sideMat=mat(0x777d83,.95),gold=mat(0xe4b84e,.28,.8);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,260),mat(0x65736c));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.22,-90);ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(7.7,260),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,-.12,-90);road.receiveShadow=true;scene.add(road);
+for(const x of [-4.45,4.45]){const curb=new THREE.Mesh(new THREE.BoxGeometry(1.05,.22,260),sideMat);curb.position.set(x,-.06,-90);curb.receiveShadow=true;scene.add(curb)}
+const markers=[];for(let z=-190;z<20;z+=9)for(const x of [-1.28,1.28]){const m=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,4),mat(0xd4c9a9));m.position.set(x,-.047,z);scene.add(m);markers.push(m)}
+// Procedural asphalt markings and subtle road reflectors.
+for(let z=-180;z<20;z+=14)for(const x of [-3.72,3.72]){const r=new THREE.Mesh(new THREE.BoxGeometry(.08,.035,.28),mat(0xf4d88b,.3,.2));r.position.set(x,-.025,z);scene.add(r)}
+
+const buildings=[];
+const facadeMats=[mat(0x8c969d),mat(0x596a7a),mat(0xb1a99c),mat(0x465564),mat(0x9b8e82)];
+const windowMat=new THREE.MeshStandardMaterial({color:0x9ed5ee,emissive:0x31536b,emissiveIntensity:.28,metalness:.25,roughness:.2});
+const darkWindow=mat(0x273b4d,.22,.35);
+function building(x,z,side){
+ const w=4+Math.random()*3,h=9+Math.random()*19,d=5+Math.random()*5,g=new THREE.Group();g.position.set(x,0,z);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),facadeMats[Math.floor(Math.random()*facadeMats.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ // Recessed-looking window grid facing the road.
+ const faceZ=side<0?d/2+.012:-d/2-.012;
+ for(let y=2;y<h-1;y+=1.8)for(let xx=-w/2+.65;xx<w/2-.3;xx+=1.05){
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(.72,1.05,.09),darkWindow);frame.position.set(xx,y,faceZ);g.add(frame);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(.57,.84),windowMat);glass.position.set(xx,y,faceZ+(side<0?.052:-.052));if(side>0)glass.rotation.y=Math.PI;g.add(glass);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(.78,.07,.14),mat(0x394550));sill.position.set(xx,y-.56,faceZ);g.add(sill);
+ }
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.48,.12),new THREE.MeshStandardMaterial({color:0x18283a,emissive:0x152d42,emissiveIntensity:.5}));sign.position.set(0,2.1,faceZ+(side<0?.09:-.09));g.add(sign);
+ const awning=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.16,.9),mat(0xb98c52));awning.position.set(0,3.15,faceZ+(side<0?.48:-.48));g.add(awning);
+ scene.add(g);buildings.push(g);
+}
+for(let i=0;i<20;i++){building(-7.4,-i*10-8,-1);building(7.4,-i*10-8,1)}
+// Street lamps
+const lamps=[];for(let z=-160;z<20;z+=18)for(const x of [-4.05,4.05]){
+ const g=new THREE.Group();g.position.set(x,0,z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.2,10),mat(0x343b43,.35,.7));pole.position.y=2.6;g.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.07,.07),mat(0x343b43,.3,.7));arm.position.set(x<0?.38:-.38,5.05,0);g.add(arm);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0xffe2a1,emissive:0xffbd62,emissiveIntensity:1.8}));bulb.position.set(x<0?.78:-.78,4.98,0);g.add(bulb);scene.add(g);lamps.push(g);
+}
+
+// A stylized, detailed human runner built from smooth 3D meshes (no block avatar).
+const character=new THREE.Group();const rig=new THREE.Group();character.add(rig);
+const skinMat=mat(0xb97852,.72),shirtMat=mat(0x202c42,.48),pantsMat=mat(0x20252d,.7),shoeMat=mat(0xf0eee7,.35),soleMat=mat(0x252a32,.65),accentMat=mat(0xd8ad5d,.35,.45);
+function capsule(parent,rad,len,material,pos){const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(rad,len,6,12),material);mesh.position.set(...pos);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+function sphere(parent,scale,material,pos){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),material);m.scale.set(...scale);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.75,8,16),shirtMat);torso.position.y=1.65;torso.castShadow=true;rig.add(torso);
+const jacketZip=new THREE.Mesh(new THREE.BoxGeometry(.025,.85,.025),accentMat);jacketZip.position.set(0,1.68,.414);rig.add(jacketZip);
+const neck=capsule(rig,.13,.18,skinMat,[0,2.25,0]);
+const head=sphere(rig,[.34,.43,.32],skinMat,[0,2.66,0]);
+const hair=sphere(rig,[.355,.22,.34],mat(0x211c1b,.9),[0,2.94,-.015]);
+const hairFront=sphere(rig,[.26,.12,.17],mat(0x211c1b),[0,2.86,.24]);
+const eyeMat=mat(0x17191e,.35);for(const x of [-.13,.13])sphere(rig,[.035,.045,.025],eyeMat,[x,2.69,.294]);
+const armPivots=[],legPivots=[];
+for(const s of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(s*.49,2.03,0);rig.add(arm);armPivots.push(arm);
+ capsule(arm,.16,.48,shirtMat,[0,-.34,0]);const fore=capsule(arm,.125,.43,skinMat,[0,-.78,.015]);sphere(arm,[.14,.16,.14],skinMat,[0,-1.02,.02]);
+ const leg=new THREE.Group();leg.position.set(s*.22,1.12,0);rig.add(leg);legPivots.push(leg);
+ capsule(leg,.19,.56,pantsMat,[0,-.38,0]);capsule(leg,.145,.42,pantsMat,[0,-.82,.02]);
+ const shoe=new THREE.Mesh(new THREE.BoxGeometry(.31,.18,.55),shoeMat);shoe.position.set(0,-1.08,.12);shoe.castShadow=true;leg.add(shoe);
+ const sole=new THREE.Mesh(new THREE.BoxGeometry(.32,.055,.57),soleMat);sole.position.set(0,-1.18,.13);leg.add(sole);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.025,.018,.3),accentMat);stripe.position.set(s*.02,-1.085,.14);leg.add(stripe);
+}
+const backpack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.22),mat(0x111923,.65));backpack.position.set(0,1.73,-.39);backpack.castShadow=true;rig.add(backpack);
+character.position.set(0,0,3);scene.add(character);
+
+const obstacles=[],collectibles=[];
+function roundedObstacle(type){
+ const g=new THREE.Group();
+ if(type==='barrier'){
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(1.85,.3,.35),mat(0xf0bd50,.38));beam.position.y=1.15;beam.castShadow=true;g.add(beam);
+  for(const x of [-.68,.68]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,.9,12),mat(0x343d49));leg.position.set(x,.45,0);g.add(leg)}
+  for(let x=-.6;x<.7;x+=.6){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.31,.37),mat(0x303a49));stripe.position.set(x,1.15,0);g.add(stripe)}
+ }else if(type==='low'){
+  const box=new THREE.Mesh(new THREE.BoxGeometry(1.55,.65,.95),mat(0x3676a7,.5,.25));box.position.y=.33;box.castShadow=true;g.add(box);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.58,.08,.98),mat(0x8bb8d1,.3,.25));lid.position.y=.69;g.add(lid);
+ }else{
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.42,1.45,.95),mat(0xc65b3e,.55));body.position.y=.73;body.castShadow=true;g.add(body);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(1.48,.12,1),mat(0xe6b45e,.4));top.position.y=1.48;g.add(top);
+  for(const x of [-.45,.45]){const band=new THREE.Mesh(new THREE.BoxGeometry(.12,1.25,.98),mat(0x8f3d30));band.position.set(x,.73,0);g.add(band)}
+ }
+ return g;
+}
+function spawnObstacle(){const type=Math.random()<.38?'barrier':Math.random()<.5?'low':'crate',l=Math.floor(Math.random()*3),g=roundedObstacle(type);g.position.set(lanes[l],0,-88);scene.add(g);obstacles.push({mesh:g,lane:l,type})}
+function spawnCoins(){const l=Math.floor(Math.random()*3),n=4+Math.floor(Math.random()*3);for(let i=0;i<n;i++){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.27,.075,12,28),gold);ring.rotation.y=Math.PI/2;g.add(ring);const center=new THREE.Mesh(new THREE.CircleGeometry(.18,24),mat(0xffdf83,.25,.6));center.position.x=.015;center.rotation.y=Math.PI/2;g.add(center);g.position.set(lanes[l],1.45,-84-i*1.65);scene.add(g);collectibles.push(g)}}
+function moveLane(d){if(running)lane=Math.max(0,Math.min(2,lane+d))}
+function jump(){if(!running||jumping||sliding)return;jumping=true;jumpV=8.5}
+function slide(){if(!running||jumping||sliding)return;sliding=true;slideTime=.72}
+function reset(){distance=0;coins=0;speed=19;spawn=0;coinSpawn=0;lane=1;jumping=sliding=false;jumpV=0;obstacles.forEach(o=>scene.remove(o.mesh));collectibles.forEach(c=>scene.remove(c));obstacles.length=collectibles.length=0;character.position.set(0,0,3);rig.scale.set(1,1,1);$('score').textContent='0 m';$('coins').textContent='0';running=true;$('overlay').style.display='none';clock.getDelta()}
+function endGame(){if(!running)return;running=false;const d=Math.floor(distance);if(d>best){best=d;localStorage.setItem('ressell_best',best)}wallet+=coins;localStorage.setItem('ressell_wallet',wallet);$('best').textContent=best+' m';$('finalScore').textContent=`Ai parcurs ${d} metri și ai strâns ${coins} monede.`;$('mainMenu').style.display='none';$('gameOver').style.display='block';$('overlay').style.display='flex'}
+function collide(){const px=lanes[lane],pz=3;for(const o of obstacles){if(Math.abs(o.mesh.position.z-pz)<1.05&&Math.abs(o.mesh.position.x-px)<.82){if(o.type==='barrier'&&sliding)continue;if(o.type==='low'&&jumping)continue;endGame();return}}
+ for(let i=collectibles.length-1;i>=0;i--){const c=collectibles[i];if(Math.abs(c.position.z-pz)<1.05&&Math.abs(c.position.x-px)<.82){scene.remove(c);collectibles.splice(i,1);coins++;$('coins').textContent=coins}}
+}
+function update(dt){
+ if(!running)return;distance+=speed*dt*.55;speed=Math.min(34,19+distance*.012);$('score').textContent=Math.floor(distance)+' m';
+ character.position.x=THREE.MathUtils.damp(character.position.x,lanes[lane],12,dt);
+ if(jumping){character.position.y+=jumpV*dt;jumpV-=20*dt;if(character.position.y<=0){character.position.y=0;jumping=false;jumpV=0}}
+ if(sliding){slideTime-=dt;rig.scale.y=THREE.MathUtils.damp(rig.scale.y,.58,18,dt);if(slideTime<=0)sliding=false}else rig.scale.y=THREE.MathUtils.damp(rig.scale.y,1,14,dt);
+ const runT=performance.now()*.012;for(let i=0;i<2;i++){legPivots[i].rotation.x=jumping?-.25:Math.sin(runT+i*Math.PI)*.72;armPivots[i].rotation.x=jumping?.65:Math.sin(runT+i*Math.PI+Math.PI)*.62}
+ rig.rotation.z=THREE.MathUtils.damp(rig.rotation.z,(lanes[lane]-character.position.x)*-.035,7,dt);
+ spawn-=dt;if(spawn<=0){spawnObstacle();spawn=Math.max(.72,1.25-(speed-19)*.025)}
+ coinSpawn-=dt;if(coinSpawn<=0){spawnCoins();coinSpawn=2.5+Math.random()*1.1}
+ for(let i=obstacles.length-1;i>=0;i--){const o=obstacles[i];o.mesh.position.z+=speed*dt;if(o.mesh.position.z>12){scene.remove(o.mesh);obstacles.splice(i,1)}}
+ for(let i=collectibles.length-1;i>=0;i--){const c=collectibles[i];c.position.z+=speed*dt;c.rotation.y+=dt*2.5;if(c.position.z>12){scene.remove(c);collectibles.splice(i,1)}}
+ for(const m of markers){m.position.z+=speed*dt;if(m.position.z>14)m.position.z-=207}
+ for(const b of buildings){b.position.z+=speed*dt*.45;if(b.position.z>22)b.position.z-=210}
+ for(const l of lamps){l.position.z+=speed*dt*.55;if(l.position.z>18)l.position.z-=180}
+ camera.position.x=THREE.MathUtils.damp(camera.position.x,character.position.x*.15,2.5,dt);camera.lookAt(character.position.x*.1,1.3,-5);
+ collide()
+}
+function renderShop(){const el=$('shop');el.innerHTML='';const bal=document.createElement('p');bal.style.color='#f2d17e';bal.textContent='Monede: '+wallet;el.appendChild(bal);
+ const items=[['street','Street Pro',0],['gold','Gold Runner',30],['red','Redline',50],['blue','Blue Wave',70],['black','Night Mode',100]];
+ items.forEach(([id,name,price])=>{const row=document.createElement('div');row.className='skin';const label=document.createElement('span');label.textContent=name;const btn=document.createElement('button');const owned=!price||localStorage.getItem('skin_'+id)==='1';btn.textContent=skin===id?'ECHIPAT':owned?'ECHIPEAZĂ':price+' MONede';btn.disabled=skin===id;btn.onclick=()=>{if(!owned){if(wallet<price){alert('Nu ai suficiente monede!');return}wallet-=price;localStorage.setItem('ressell_wallet',wallet);localStorage.setItem('skin_'+id,'1')}skin=id;localStorage.setItem('ressell_skin',id);const colors={street:0x202c42,gold:0x9a702c,red:0x762c35,blue:0x254d82,black:0x171b22};shirtMat.color.setHex(colors[id]);renderShop()};row.append(label,btn);el.appendChild(row)})}
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')moveLane(-1);if(e.key==='ArrowRight'||e.key==='d')moveLane(1);if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')jump();if(e.key==='ArrowDown'||e.key==='s')slide()});
+[['leftBtn',()=>moveLane(-1)],['rightBtn',()=>moveLane(1)],['jumpBtn',jump],['slideBtn',slide]].forEach(([id,fn])=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()}));
+let sx=0,sy=0;renderer.domElement.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY},{passive:true});renderer.domElement.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>Math.abs(dy)){if(dx>35)moveLane(1);if(dx< -35)moveLane(-1)}else{if(dy< -35)jump();if(dy>35)slide()}},{passive:true});
+$('startBtn').onclick=reset;$('restartBtn').onclick=reset;$('backBtn').onclick=()=>{$('gameOver').style.display='none';$('mainMenu').style.display='block';$('overlay').style.display='flex'};
+$('shopBtn').onclick=()=>{$('shop').style.display=$('shop').style.display==='block'?'none':'block';renderShop()};
+$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♫ SUNET: ON':'♫ SUNET: OFF'};
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(!running){character.rotation.y=Math.sin(performance.now()*.0006)*.08;character.position.y=Math.sin(performance.now()*.0015)*.025}renderer.render(scene,camera)}animate();
+</script>
+</body></html>

@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Reseller Run • Hustle Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap');
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0d12;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f4f4f5;
+      touch-action: none;
+      user-select: none;
+    }
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transition: filter 0.25s ease;
+    }
+    #drunk-vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(circle at center, transparent 36%, rgba(18, 12, 6, 0.45) 75%, rgba(8, 5, 2, 0.9) 100%);
+      z-index: 12;
+    }
+    .glass {
+      background: rgba(16, 17, 21, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(226, 189, 89, 0.28);
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #e2bd59 0%, #b88725 100%);
+      color: #111113;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(184, 135, 37, 0.28);
+    }
+    .gold-btn:active {
+      transform: scale(0.97);
+    }
+    .die-box {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #faf7f0, #dfd6c3);
+      color: #141416;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 2px 0 #ffffff;
+      border: 2px solid #c99b32;
+    }
+    .die-spin {
+      animation: dieRoll 0.22s linear infinite;
+    }
+    @keyframes dieRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.08); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .float-text {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      pointer-events: none;
+      font-weight: 900;
+      color: #fde68a;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      z-index: 25;
+      animation: floatUp 0.85s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(1.18); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div id="drunk-vignette"></div>
+
+    <!-- Top HUD -->
+    <div class="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+      <div class="glass flex flex-wrap items-center gap-3 rounded-2xl px-3.5 py-2 text-xs sm:text-sm">
+        <div><span class="text-zinc-400">SCOR</span> <strong id="hud-score" class="text-amber-300">0</strong></div>
+        <div><span class="text-zinc-400">MONEDE</span> <strong id="hud-coins" class="text-amber-400">0</strong></div>
+        <div><span class="text-zinc-400">DIST</span> <strong id="hud-dist" class="text-zinc-100">0m</strong></div>
+        <div><span class="text-zinc-400">SCUT</span> <strong id="hud-shield" class="text-emerald-300">0</strong></div>
+        <div><span class="text-zinc-400">ZONA</span> <strong id="hud-zone" class="text-amber-200">Vest</strong></div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-2">
+        <div class="glass flex items-center gap-2 rounded-2xl px-3 py-2 text-xs">
+          <span class="text-zinc-400">ALCOOL</span>
+          <div class="h-2.5 w-20 overflow-hidden rounded-full bg-zinc-800">
+            <div id="alcohol-bar" class="h-full w-0 rounded-full bg-amber-400 transition-all duration-200"></div>
+          </div>
+          <span id="alcohol-val" class="font-bold text-amber-300">0%</span>
+        </div>
+        <button id="btn-mute" class="glass rounded-2xl px-3 py-2 text-xs font-bold text-zinc-100 hover:bg-zinc-800/80">
+          🔊
+        </button>
+        <button id="btn-shop" class="glass rounded-2xl px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-zinc-800/80">
+          Shop & Resell
+        </button>
+        <button id="btn-barbut" class="glass rounded-2xl px-3.5 py-2 text-xs font-bold text-zinc-100 hover:bg-zinc-800/80">
+          Barbut
+        </button>
+        <button id="btn-pause" class="glass rounded-2xl px-3.5 py-2 text-xs font-bold text-zinc-100 hover:bg-zinc-800/80">
+          Pauză
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Buffs & Mission Strip -->
+    <div id="buffs-strip" class="pointer-events-none absolute top-16 left-3 z-20 flex flex-wrap gap-1.5 text-[11px] font-bold"></div>
+    <div id="mission-badge" class="pointer-events-none glass absolute top-16 right-3 z-20 rounded-xl px-2.5 py-1 text-[11px] font-bold text-amber-200">
+      Misiune: 0/50 monede
+    </div>
+
+    <!-- Toast Message -->
+    <div id="toast" class="pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full bg-zinc-950/90 px-4 py-2 text-xs sm:text-sm font-semibold text-amber-200 border border-amber-400/35 opacity-0 transition-opacity duration-200"></div>
+
+    <!-- Start Overlay -->
+    <div id="overlay-start" class="absolute inset-0 z-30 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+      <div class="glass w-full max-w-md rounded-3xl p-6 text-center shadow-2xl">
+        <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-400">Hustle Edition</div>
+        <h1 class="mt-1 text-3xl sm:text-4xl font-black tracking-tight text-white">Reseller Run</h1>
+        <p class="mt-2 text-xs sm:text-sm text-zinc-300">
+          Aleargă prin cartierele <strong class="text-amber-300">Vest → Malu Roșu → Nord → Depozitul (Centru)</strong>, colectează monede și adidași, evită obstacolele și testează-ți norocul la Barbut!
+        </p>
+        <div class="mt-3 text-xs font-bold text-amber-300/90">Record actual: <span id="start-record">0m</span></div>
+        <button id="btn-start" class="gold-btn mt-4 w-full rounded-2xl py-3.5 text-sm uppercase tracking-wider">
+          Începe Cursa
+        </button>
+      </div>
+    </div>
+
+    <!-- Shop / Characters / Sneakers / Resell Modal -->
+    <div id="overlay-shop" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div class="glass w-full max-w-2xl rounded-3xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-black text-amber-300">Shop, Sneakers & Resell</h2>
+            <p class="text-xs text-zinc-400">Caractere, adidași cu bonusuri pasive și piață de flip.</p>
+          </div>
+          <button id="close-shop" class="rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-bold hover:bg-zinc-700">Închide</button>
+        </div>
+        <div class="mt-3 flex gap-2 text-xs font-bold">
+          <button id="tab-chars" class="gold-btn rounded-xl px-3 py-1.5">Caractere</button>
+          <button id="tab-sneakers" class="rounded-xl bg-zinc-800 px-3 py-1.5 text-zinc-200 hover:bg-zinc-700">Sneakers</button>
+          <button id="tab-resell" class="rounded-xl bg-zinc-800 px-3 py-1.5 text-zinc-200 hover:bg-zinc-700">Piața Resell</button>
+        </div>
+        <div id="shop-list" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[58vh] overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Dice / Barbut & Checkpoint Modal -->
+    <div id="overlay-dice" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div class="glass w-full max-w-sm rounded-3xl p-6 text-center">
+        <div id="dice-title" class="text-lg font-black text-amber-300">Barbut Stradal</div>
+        <p id="dice-sub" class="mt-1 text-xs text-zinc-300">Alege miza. Dublă = jackpot, 7+ = câștig.</p>
+        <div id="stake-row" class="mt-3 flex justify-center gap-1.5 text-xs font-bold">
+          <button data-stake="25" class="stake-btn gold-btn rounded-xl px-2.5 py-1.5">25</button>
+          <button data-stake="50" class="stake-btn rounded-xl bg-zinc-800 px-2.5 py-1.5 text-zinc-200">50</button>
+          <button data-stake="100" class="stake-btn rounded-xl bg-zinc-800 px-2.5 py-1.5 text-zinc-200">100</button>
+          <button data-stake="all" class="stake-btn rounded-xl bg-zinc-800 px-2.5 py-1.5 text-amber-300">All-In</button>
+        </div>
+        <div class="my-5 flex items-center justify-center gap-4">
+          <div id="die-1" class="die-box">1</div>
+          <div id="die-2" class="die-box">1</div>
+        </div>
+        <div id="dice-result" class="min-h-[2.5rem] text-sm font-bold text-amber-200">Apasă pe „Aruncă Zarurile”.</div>
+        <div class="mt-4 flex gap-2">
+          <button id="btn-roll-dice" class="gold-btn flex-1 rounded-2xl py-3 text-sm">Aruncă Zarurile</button>
+          <button id="btn-close-dice" class="rounded-2xl bg-zinc-800 px-4 py-3 text-sm font-bold hover:bg-zinc-700">Continuă</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="overlay-gameover" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div class="glass w-full max-w-sm rounded-3xl p-6 text-center">
+        <h2 class="text-2xl font-black text-amber-300">Cursă Oprită</h2>
+        <p id="gameover-reason" class="mt-1 text-sm text-zinc-300">Ai lovit un obstacol.</p>
+        <div class="mt-4 grid grid-cols-2 gap-2 text-sm">
+          <div class="rounded-2xl bg-zinc-900/90 p-3">
+            <div class="text-xs text-zinc-400">Scor</div>
+            <div id="go-score" class="text-lg font-black text-amber-300">0</div>
+          </div>
+          <div class="rounded-2xl bg-zinc-900/90 p-3">
+            <div class="text-xs text-zinc-400">Distanță</div>
+            <div id="go-dist" class="text-lg font-black text-white">0m</div>
+          </div>
+        </div>
+        <div class="mt-2 text-xs font-bold text-zinc-400">Record: <span id="go-record" class="text-amber-300">0m</span></div>
+        <button id="btn-retry" class="gold-btn mt-5 w-full rounded-2xl py-3 text-sm uppercase">Aleargă Din Nou</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+      <div class="glass w-full max-w-xs rounded-3xl p-6 text-center">
+        <h2 class="text-2xl font-black text-amber-300">Pauză</h2>
+        <div class="mt-5 flex flex-col gap-2">
+          <button id="btn-resume" class="gold-btn w-full rounded-2xl py-3 text-sm uppercase">Continuă</button>
+          <button id="btn-pause-restart" class="rounded-2xl bg-zinc-800 w-full py-3 text-sm font-bold hover:bg-zinc-700">Restart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---------------- CONSTANTS & DATA ----------------
+      const LANES = [-2.4, 0, 2.4];
+      const TRACK_LEN = 150;
+      const CHECKPOINT_STEP = 650;
+      const STORAGE_KEY = 'reseller_run_save_v1';
+
+      const ZONES = [
+        { name: 'Vest', sky: 0x1b2230, fog: 0x1b2230, road: 0x262930 },
+        { name: 'Malu Roșu', sky: 0x2d1f24, fog: 0x2d1f24, road: 0x2c2427 },
+        { name: 'Nord', sky: 0x16242b, fog: 0x16242b, road: 0x222a30 },
+        { name: 'Depozitul (Centru)', sky: 0x27231a, fog: 0x27231a, road: 0x292622 }
+      ];
+
+      const SNEAKERS = [
+        { id: 'classic', name: 'Classic Gold', price: 0, coinBonus: 0, jumpBonus: 0, alcResist: 0, desc: 'Perechea de start.' },
+        { id: 'street', name: 'Vest Runner', price: 140, coinBonus: 0.2, jumpBonus: 0, alcResist: 0, desc: '+20% monede colectate.' },
+        { id: 'air', name: 'Malu Air', price: 220, coinBonus: 0.1, jumpBonus: 1.4, alcResist: 0, desc: 'Săritură mai înaltă +10% monede.' },
+        { id: 'pro', name: 'Depozit Pro', price: 320, coinBonus: 0.15, jumpBonus: 0.8, alcResist: 0.35, desc: '-35% efect alcool + bonusuri.' }
+      ];
+
+      const RESELL_ITEMS = [
+        { id: 'dunk', name: 'Dunk Low Panda', base: 80 },
+        { id: 'hoodie', name: 'Hanorac Essentials', base: 110 },
+        { id: 'j4', name: 'Jordan 4 Gold', base: 180 }
+      ];
+
+      const MISSIONS = [
+        { id: 'coins', label: 'Colectează 50 monede', target: 50, reward: 60 },
+        { id: 'avoid', label: 'Evită 10 obstacole', target: 10, reward: 45 },
+        { id: 'barbut', label: 'Fă o dublă la Barbut', target: 1, reward: 90 }
+      ];
+
+      const CHARACTERS = [
+        {
+          id: 'matei',
+          name: 'Matei Gold',
+          gender: 'Băiat',
+          price: 0,
+          hoodie: 0x3b3526,
+          accent: 0xd4af37,
+          pants: 0x1d1f24,
+          shoe: 0xc9a23f,
+          skin: 0xd9a77a,
+          beanie: 0xd6b148,
+          desc: 'Caracter principal: hanorac auriu-mat, pantaloni negri, fes auriu.'
+        },
+        {
+          id: 'aria',
+          name: 'Aria Noir',
+          gender: 'Fată',
+          price: 120,
+          hoodie: 0x2a2930,
+          accent: 0xc8a45d,
+          pants: 0x1c1c20,
+          shoe: 0xd8d2c5,
+          skin: 0xe3b48c,
+          beanie: 0x8b6f38,
+          desc: 'Jachetă scurtă neagră cu detalii aurii și adidași curați.'
+        },
+        {
+          id: 'luca',
+          name: 'Luca Frost',
+          gender: 'Băiat',
+          price: 180,
+          hoodie: 0x333c45,
+          accent: 0xa7b4c2,
+          pants: 0x22252a,
+          shoe: 0x9aa3ad,
+          skin: 0xe0b088,
+          beanie: 0x52606d,
+          desc: 'Hanorac gri-oțel realist, croială lejeră.'
+        },
+        {
+          id: 'maya',
+          name: 'Maya Rose',
+          gender: 'Fată',
+          price: 240,
+          hoodie: 0x4a3538,
+          accent: 0xd9b382,
+          pants: 0x242022,
+          shoe: 0xcab8a6,
+          skin: 0xc9936b,
+          beanie: 0x9e6f68,
+          desc: 'Hanorac vișiniu-mat cu accente calde și fes tricotat.'
+        },
+        {
+          id: 'darius',
+          name: 'Darius VIP',
+          gender: 'Băiat',
+          price: 360,
+          hoodie: 0x1c1c1f,
+          accent: 0xe2bd59,
+          pants: 0x141417,
+          shoe: 0xe2bd59,
+          skin: 0x8d5b3c,
+          beanie: 0xc89d34,
+          desc: 'Ediție VIP negru-auriu cu finisaje mate.'
+        }
+      ];
+
+      const DRINKS = [
+        { id: 'beer', name: 'Bere', color: 0x2e7d32, alcohol: 14, buff: 'magnet', dur: 8, desc: 'Magnet monede (+8s)' },
+        { id: 'wine', name: 'Vin', color: 0x7b1e2b, alcohol: 18, buff: 'mult', dur: 9, desc: '2x Scor & Monede (+9s)' },
+        { id: 'tuica', name: 'Țuică', color: 0xa6b33a, alcohol: 26, buff: 'shield', dur: 10, desc: '+1 Scut & boost' },
+        { id: 'vodka', name: 'Vodka', color: 0x7c98ab, alcohol: 24, buff: 'slow', dur: 7, desc: 'Ritm controlat (+7s)' },
+        { id: 'whiskey', name: 'Whiskey', color: 0x5c3419, alcohol: 28, buff: 'gold', dur: 8, desc: 'Bonus monede (+8s)' }
+      ];
+
+      const state = {
+        running: false,
+        paused: false,
+        muted: false,
+        shopTab: 'chars',
+        stakeMode: '25',
+        mode: 'barbut', // 'barbut' | 'checkpoint'
+        score: 0,
+        highScore: 0,
+        coins: 150,
+        distance: 0,
+        zoneIdx: 0,
+        nextCheckpoint: CHECKPOINT_STEP,
+        shields: 1,
+        alcohol: 0,
+        speed: 17,
+        lane: 1,
+        laneX: 0,
+        y: 0,
+        vy: 0,
+        isJumping: false,
+        isSliding: false,
+        slideTimer: 0,
+        runPhase: 0,
+        wobblePhase: 0,
+        invulnTimer: 0,
+        ownedChars: ['matei'],
+        activeChar: 'matei',
+        ownedSneakers: ['classic'],
+        activeSneaker: 'classic',
+        resellInv: { dunk: 0, hoodie: 0, j4: 0 },
+        marketPrices: { dunk: 85, hoodie: 115, j4: 185 },
+        missionIdx: 0,
+        missionProg: 0,
+        buffs: {
+          magnet: 0,
+          mult: 0,
+          slow: 0,
+          gold: 0
+        },
+        spawnTimer: 0.7,
+        drinkSpawnTimer: 3.2
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (typeof d.coins === 'number') state.coins = d.coins;
+          if (typeof d.highScore === 'number') state.highScore = d.highScore;
+          if (Array.isArray(d.ownedChars) && d.ownedChars.length) state.ownedChars = d.ownedChars;
+          if (typeof d.activeChar === 'string') state.activeChar = d.activeChar;
+          if (Array.isArray(d.ownedSneakers) && d.ownedSneakers.length) state.ownedSneakers = d.ownedSneakers;
+          if (typeof d.activeSneaker === 'string') state.activeSneaker = d.activeSneaker;
+          if (d.resellInv) state.resellInv = d.resellInv;
+        } catch (_) {}
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            coins: Math.floor(state.coins),
+            highScore: Math.floor(state.highScore),
+            ownedChars: state.ownedChars,
+            activeChar: state.activeChar,
+            ownedSneakers: state.ownedSneakers,
+            activeSneaker: state.activeSneaker,
+            resellInv: state.resellInv
+          }));
+        } catch (_) {}
+      }
+
+      function refreshMarket() {
+        for (const item of RESELL_ITEMS) {
+          const factor = 0.75 + Math.random() * 0.65;
+          state.marketPrices[item.id] = Math.round(item.base * factor);
+        }
+      }
+
+      function getActiveSneaker() {
+        return SNEAKERS.find((s) => s.id === state.activeSneaker) || SNEAKERS[0];
+      }
+
+      function addMissionProgress(type, amount = 1) {
+        const m = MISSIONS[state.missionIdx % MISSIONS.length];
+        if (m.id !== type) return;
+        state.missionProg += amount;
+        if (state.missionProg >= m.target) {
+          state.coins += m.reward;
+          showFloat(`+${m.reward} MISIUNE!`);
+          showToast(`Misiune completă: ${m.label} (+${m.reward} monede)`);
+          SFX.win();
+          state.missionIdx = (state.missionIdx + 1) % MISSIONS.length;
+          state.missionProg = 0;
+          persistSave();
+        }
+      }
+
+      loadSave();
+      refreshMarket();
+
+      // ---------------- DOM REFS ----------------
+      const canvas = document.getElementById('three-canvas');
+      const vignette = document.getElementById('drunk-vignette');
+      const toastEl = document.getElementById('toast');
+      const hudScore = document.getElementById('hud-score');
+      const hudCoins = document.getElementById('hud-coins');
+      const hudDist = document.getElementById('hud-dist');
+      const hudShield = document.getElementById('hud-shield');
+      const hudZone = document.getElementById('hud-zone');
+      const alcoholBar = document.getElementById('alcohol-bar');
+      const alcoholVal = document.getElementById('alcohol-val');
+      const buffsStrip = document.getElementById('buffs-strip');
+      const missionBadge = document.getElementById('mission-badge');
+
+      function showFloat(text) {
+        const el = document.createElement('div');
+        el.className = 'float-text text-sm sm:text-base';
+        el.textContent = text;
+        document.getElementById('game-wrap').appendChild(el);
+        setTimeout(() => el.remove(), 860);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.style.opacity = '0';
+        }, 2300);
+      }
+
+      function hideAllOverlays() {
+        document.getElementById('overlay-start').classList.add('hidden');
+        document.getElementById('overlay-shop').classList.add('hidden');
+        document.getElementById('overlay-dice').classList.add('hidden');
+        document.getElementById('overlay-gameover').classList.add('hidden');
+        document.getElementById('overlay-pause').classList.add('hidden');
+      }
+
+      function getActiveChar() {
+        return CHARACTERS.find((c) => c.id === state.activeChar) || CHARACTERS[0];
+      }
+
+      // ---------------- AUDIO (WEB AUDIO API) ----------------
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, dur, type = 'sine', vol = 0.08, endFreq = null) {
+        if (state.muted) return;
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (_) {}
+      }
+
+      // Simple urban beat loop
+      let beatTimer = 0;
+      let beatStep = 0;
+      const MELODY_NOTES = [220, 261.63, 293.66, 329.63, 293.66, 261.63, 220, 196];
+      const BASS_NOTES = [55, 55, 65.41, 65.41, 73.42, 73.42, 49, 49];
+
+      function updateBeat(dt) {
+        if (state.muted || !state.running || state.paused) return;
+        const drunkSlow = state.alcohol > 60 ? 1.24 : 1;
+        beatTimer -= dt;
+        if (beatTimer <= 0) {
+          beatTimer = 0.21 * drunkSlow;
+          const step16 = beatStep % 16;
+          const bar = Math.floor(beatStep / 4) % BASS_NOTES.length;
+
+          // 808 Bass + Kick
+          if (step16 === 0 || step16 === 6 || step16 === 10) {
+            playTone(135, 0.14, 'sine', 0.085, 38);
+            playTone(BASS_NOTES[bar], 0.22, 'triangle', 0.055, BASS_NOTES[bar] * 0.96);
+          }
+          // Crisp Snare / Clap
+          if (step16 === 4 || step16 === 12) {
+            playTone(260, 0.09, 'triangle', 0.048, 95);
+            playTone(920, 0.05, 'square', 0.014, 240);
+          }
+          // Trap Hi-Hats (with occasional double-time)
+          if (step16 % 2 === 1 || step16 === 14 || step16 === 15) {
+            playTone(3400, 0.022, 'square', 0.009, 1800);
+          }
+          // Synth Arpeggio Melody
+          if (step16 % 2 === 0) {
+            const note = MELODY_NOTES[(beatStep / 2) % MELODY_NOTES.length];
+            playTone(note * (drunkSlow > 1 ? 0.92 : 1), 0.16, 'triangle', 0.022, note * 0.99);
+          }
+          beatStep = (beatStep + 1) % 32;
+        }
+      }
+
+      const SFX = {
+        coin: () => {
+          playTone(988, 0.06, 'sine', 0.055, 1318);
+          setTimeout(() => playTone(1568, 0.1, 'triangle', 0.045, 1760), 38);
+        },
+        drink: () => {
+          playTone(392, 0.1, 'sine', 0.06, 660);
+          setTimeout(() => playTone(660, 0.12, 'triangle', 0.05, 880), 55);
+        },
+        jump: () => {
+          playTone(190, 0.13, 'sine', 0.065, 560);
+          playTone(320, 0.09, 'triangle', 0.025, 740);
+        },
+        slide: () => {
+          playTone(340, 0.14, 'triangle', 0.055, 95);
+          playTone(190, 0.12, 'sawtooth', 0.018, 70);
+        },
+        lane: () => playTone(380, 0.045, 'sine', 0.038, 520),
+        shield: () => {
+          playTone(587, 0.16, 'triangle', 0.075, 293);
+          setTimeout(() => playTone(220, 0.22, 'sawtooth', 0.045, 110), 60);
+        },
+        hit: () => {
+          playTone(150, 0.3, 'sawtooth', 0.085, 42);
+          playTone(90, 0.26, 'square', 0.04, 32);
+        },
+        win: () => {
+          playTone(523, 0.09, 'triangle', 0.065, 659);
+          setTimeout(() => playTone(659, 0.09, 'triangle', 0.06, 784), 70);
+          setTimeout(() => playTone(1046, 0.2, 'sine', 0.07, 1175), 140);
+        },
+        lose: () => {
+          playTone(260, 0.16, 'sawtooth', 0.055, 160);
+          setTimeout(() => playTone(165, 0.22, 'sawtooth', 0.05, 95), 95);
+        }
+      };
+
+      // ---------------- THREE.JS SCENE SETUP ----------------
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(ZONES[0].sky);
+      const fog = new THREE.FogExp2(ZONES[0].fog, 0.015);
+      scene.fog = fog;
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 4.3, 8.6);
+      camera.lookAt(0, 1.4, -16);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+
+      const hemiLight = new THREE.HemisphereLight(0xfff4d6, 0x262930, 0.95);
+      scene.add(hemiLight);
+      const dirLight = new THREE.DirectionalLight(0xffe8b0, 1.05);
+      dirLight.position.set(10, 22, 12);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      // Asphalt Road
+      const roadMat = new THREE.MeshStandardMaterial({ color: ZONES[0].road, roughness: 0.9 });
+      const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.5, TRACK_LEN + 40), roadMat);
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.set(0, 0, -TRACK_LEN / 2 + 12);
+      roadMesh.receiveShadow = true;
+      scene.add(roadMesh);
+
+      // Sidewalks
+      const curbMat = new THREE.MeshStandardMaterial({ color: 0x3b3f47, roughness: 0.88 });
+      const curbL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, TRACK_LEN + 40), curbMat);
+      curbL.position.set(-6.1, 0.125, -TRACK_LEN / 2 + 12);
+      scene.add(curbL);
+      const curbR = curbL.clone();
+      curbR.position.x = 6.1;
+      scene.add(curbR);
+
+      // Linia aurie de RECORD pe asfalt
+      const recordLine = new THREE.Mesh(
+        new THREE.BoxGeometry(10.2, 0.04, 0.45),
+        new THREE.MeshBasicMaterial({ color: 0xe2bd59, transparent: true, opacity: 0.9 })
+      );
+      recordLine.visible = false;
+      scene.add(recordLine);
+
+      // Lane markers
+      const laneMarkers = [];
+      const markerGeo = new THREE.BoxGeometry(0.16, 0.03, 2.2);
+      const markerMat = new THREE.MeshBasicMaterial({ color: 0xe2bd59, transparent: true, opacity: 0.65 });
+      for (const lx of [-1.2, 1.2]) {
+        for (let z = 10; z > -TRACK_LEN + 2; z -= 6) {
+          const m = new THREE.Mesh(markerGeo, markerMat);
+          m.position.set(lx, 0.02, z);
+          scene.add(m);
+          laneMarkers.push(m);
+        }
+      }
+
+      // Graffiti Textures (Black & Gold: sneakers, parcels, banknotes)
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function createGraffitiTexture(variant) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        // Fundal de bloc gri urban
+        ctx.fillStyle = variant === 0 ? '#4b5058' : variant === 1 ? '#3f444c' : variant === 2 ? '#555a63' : '#434850';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Textură de beton/cărămidă discretă
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < 512; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(512, y);
+          ctx.stroke();
+        }
+
+        // Ferestre de bloc în partea de sus
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 4; col++) {
+            const wx = 38 + col * 116;
+            const wy = 34 + row * 74;
+            const lit = (row + col + variant) % 3 === 0;
+            ctx.fillStyle = lit ? 'rgba(226, 189, 89, 0.34)' : 'rgba(24, 28, 36, 0.72)';
+            drawRoundRect(ctx, wx, wy, 72, 46, 6);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(20, 22, 26, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+
+        // Panou Graffiti jos (auriu cu negru pe bloc gri)
+        ctx.fillStyle = '#141518';
+        drawRoundRect(ctx, 18, 258, 476, 232, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 189, 89, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Stropi spray aurii în fundal
+        ctx.fillStyle = 'rgba(226, 189, 89, 0.14)';
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.arc(85 + i * 68, 365 + (i % 2 === 0 ? -24 : 28), 26 + (i % 3) * 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Scurgeri de vopsea (spray drips) din partea de sus a panoului
+        ctx.fillStyle = 'rgba(226, 189, 89, 0.42)';
+        for (let i = 0; i < 9; i++) {
+          const dx = 42 + i * 54;
+          const dh = 14 + ((i * 19 + variant * 13) % 34);
+          drawRoundRect(ctx, dx, 258, 6, dh, 3);
+          ctx.fill();
+        }
+
+        const drawHighTop = (cx, cy, scale, rot) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#e2bd59';
+          drawRoundRect(ctx, -108, 22, 216, 28, 10);
+          ctx.fill();
+          ctx.fillStyle = '#1b1d22';
+          ctx.beginPath();
+          ctx.moveTo(-98, 22);
+          ctx.lineTo(-84, -56);
+          ctx.lineTo(-22, -56);
+          ctx.lineTo(26, -16);
+          ctx.quadraticCurveTo(96, -12, 102, 22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#e2bd59';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.strokeStyle = '#f6e4a8';
+          ctx.lineWidth = 4;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(-26 + i * 16, -24 + i * 8);
+            ctx.lineTo(-8 + i * 16, -10 + i * 8);
+            ctx.stroke();
+          }
+          ctx.restore();
+        };
+
+        const drawLowTop = (cx, cy, scale, rot) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#f3e5b5';
+          drawRoundRect(ctx, -112, 18, 224, 30, 12);
+          ctx.fill();
+          ctx.fillStyle = '#1b1d22';
+          ctx.beginPath();
+          ctx.moveTo(-104, 18);
+          ctx.lineTo(-92, -26);
+          ctx.lineTo(-22, -28);
+          ctx.lineTo(28, -14);
+          ctx.quadraticCurveTo(104, -6, 106, 18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#e2bd59';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.strokeStyle = '#e2bd59';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(-64, 4);
+          ctx.quadraticCurveTo(-8, -12, 62, 6);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        const drawChunkyRunner = (cx, cy, scale, rot) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#e2bd59';
+          ctx.beginPath();
+          ctx.moveTo(-116, 42);
+          ctx.quadraticCurveTo(-55, 58, 0, 40);
+          ctx.quadraticCurveTo(60, 56, 118, 34);
+          ctx.lineTo(114, 14);
+          ctx.lineTo(-112, 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#17171a';
+          ctx.beginPath();
+          ctx.moveTo(-106, 14);
+          ctx.lineTo(-86, -42);
+          ctx.lineTo(-32, -46);
+          ctx.lineTo(18, -22);
+          ctx.quadraticCurveTo(106, -18, 112, 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#d4af37';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.fillStyle = '#d4af37';
+          drawRoundRect(ctx, -68, -14, 52, 16, 8);
+          ctx.fill();
+          drawRoundRect(ctx, 2, -6, 44, 12, 6);
+          ctx.fill();
+          ctx.restore();
+        };
+
+        const drawAirSneaker = (cx, cy, scale, rot) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#e2bd59';
+          drawRoundRect(ctx, -110, 18, 220, 36, 12);
+          ctx.fill();
+          // Bula Air
+          ctx.fillStyle = '#262930';
+          drawRoundRect(ctx, -78, 28, 66, 16, 8);
+          ctx.fill();
+          ctx.strokeStyle = '#f6e4a8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#121215';
+          ctx.beginPath();
+          ctx.moveTo(-104, 18);
+          ctx.lineTo(-88, -50);
+          ctx.lineTo(-26, -50);
+          ctx.lineTo(24, -18);
+          ctx.quadraticCurveTo(104, -10, 108, 18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#e2bd59';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        if (variant === 0) {
+          drawHighTop(256, 378, 1.32, -0.08);
+        } else if (variant === 1) {
+          drawLowTop(165, 392, 0.96, -0.14);
+          drawChunkyRunner(356, 366, 0.88, 0.12);
+        } else if (variant === 2) {
+          drawChunkyRunner(256, 376, 1.24, -0.06);
+        } else {
+          drawAirSneaker(256, 378, 1.28, 0.08);
+        }
+        // Tag urban cu umbră 3D
+        ctx.fillStyle = '#09090b';
+        ctx.font = '900 24px Inter, sans-serif';
+        ctx.fillText('RESELLER RUN', 38, 296);
+        ctx.fillStyle = '#e2bd59';
+        ctx.fillText('RESELLER RUN', 36, 294);
+
+        const tex = new THREE.CanvasTexture(c);
+        return tex;
+      }
+
+      const graffitiMats = [0, 1, 2, 3].map(
+        (v) => new THREE.MeshStandardMaterial({ map: createGraffitiTexture(v), roughness: 0.82, metalness: 0.18 })
+      );
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x343840, roughness: 0.9 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xb88f32, roughness: 0.45, metalness: 0.5 });
+
+      const buildings = [];
+      function createBuildingBlock(height, depth, mat) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, height, depth), mat);
+        body.position.y = height / 2;
+        g.add(body);
+
+        // Cornișă / acoperiș auriu-închis pentru aspect real de bloc
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.55, depth + 0.3), roofMat);
+        roof.position.y = height + 0.25;
+        g.add(roof);
+
+        const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(5.96, 0.16, depth + 0.34), trimMat);
+        goldTrim.position.y = height - 0.1;
+        g.add(goldTrim);
+
+        return g;
+      }
+
+      const heights = [11, 15, 13, 17, 12, 16];
+      for (let i = 0; i < 16; i++) {
+        const z = 6 - i * 18;
+        const hL = heights[i % heights.length];
+        const hR = heights[(i + 2) % heights.length];
+
+        const left = createBuildingBlock(hL, 14.5, graffitiMats[i % graffitiMats.length]);
+        left.position.set(-7.9, 0, z);
+        scene.add(left);
+        buildings.push(left);
+
+        const right = createBuildingBlock(hR, 14.5, graffitiMats[(i + 1) % graffitiMats.length]);
+        right.position.set(7.9, 0, z);
+        scene.add(right);
+        buildings.push(right);
+      }
+
+      // ---------------- HUMAN CHARACTER (BACK VIEW) ----------------
+      const playerGroup = new THREE.Group();
+      scene.add(playerGroup);
+
+      const matHoodie = new THREE.MeshStandardMaterial({ color: 0x3b3526, roughness: 0.85 });
+      const matAccent = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.45, metalness: 0.55 });
+      const matPants = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: 0.88 });
+      const matShoe = new THREE.MeshStandardMaterial({ color: 0xc9a23f, roughness: 0.55 });
+      const matSkin = new THREE.MeshStandardMaterial({ color: 0xd9a77a, roughness: 0.72 });
+      const matBeanie = new THREE.MeshStandardMaterial({ color: 0xd6b148, roughness: 0.9 });
+
+      // Shadow
+      const shadowMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.75, 24),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
+      );
+      shadowMesh.rotation.x = -Math.PI / 2;
+      shadowMesh.position.y = 0.03;
+      playerGroup.add(shadowMesh);
+
+      const bodyPivot = new THREE.Group();
+      playerGroup.add(bodyPivot);
+
+      // Torso (human proportions, back facing +Z towards camera)
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.31, 0.92, 14), matHoodie);
+      torso.position.set(0, 1.38, 0);
+      torso.scale.set(1.18, 1, 0.78);
+      torso.castShadow = true;
+      bodyPivot.add(torso);
+
+      // Gold stripe on back
+      const backStripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 0.08), matAccent);
+      backStripe.position.set(0, 1.38, 0.24);
+      bodyPivot.add(backStripe);
+
+      // Detalii hanorac: glugă pliată pe spate + bandă aurie jos
+      const hoodieBackHood = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), matHoodie);
+      hoodieBackHood.position.set(0, 1.78, 0.18);
+      hoodieBackHood.scale.set(1.15, 0.65, 0.72);
+      bodyPivot.add(hoodieBackHood);
+      const hoodieHem = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.31, 0.1, 14), matAccent);
+      hoodieHem.position.set(0, 0.94, 0);
+      hoodieHem.scale.set(1.16, 1, 0.8);
+      bodyPivot.add(hoodieHem);
+
+      // Neck & Head
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.16, 10), matSkin);
+      neck.position.set(0, 1.9, 0);
+      bodyPivot.add(neck);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), matSkin);
+      head.position.set(0, 2.13, 0.02);
+      head.castShadow = true;
+      bodyPivot.add(head);
+
+      // Gold Beanie
+      const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65), matBeanie);
+      beanie.position.set(0, 2.17, 0.01);
+      beanie.rotation.x = -0.14;
+      bodyPivot.add(beanie);
+
+      const beanieCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.26, 0.11, 16), matAccent);
+      beanieCuff.position.set(0, 2.18, 0.01);
+      bodyPivot.add(beanieCuff);
+      const beaniePom = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), matAccent);
+      beaniePom.position.set(0, 2.41, 0.02);
+      bodyPivot.add(beaniePom);
+
+      // Arms
+      function makeArm(side) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.45, 1.72, 0);
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.64, 10), matHoodie);
+        sleeve.position.y = -0.28;
+        sleeve.castShadow = true;
+        pivot.add(sleeve);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), matSkin);
+        hand.position.y = -0.62;
+        pivot.add(hand);
+        bodyPivot.add(pivot);
+        return pivot;
+      }
+      const armL = makeArm(-1);
+      const armR = makeArm(1);
+
+      // Legs
+      function makeLeg(side) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.19, 0.94, 0);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.095, 0.78, 10), matPants);
+        leg.position.y = -0.39;
+        leg.castShadow = true;
+        pivot.add(leg);
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.42), matShoe);
+        shoe.position.set(0, -0.82, -0.07);
+        shoe.castShadow = true;
+        pivot.add(shoe);
+        bodyPivot.add(pivot);
+        return pivot;
+      }
+      const legL = makeLeg(-1);
+      const legR = makeLeg(1);
+
+      // Shield Ring
+      const shieldRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.045, 10, 32),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.65 })
+      );
+      shieldRing.position.set(0, 1.25, 0);
+      playerGroup.add(shieldRing);
+
+      function applyCharacterVisuals() {
+        const ch = getActiveChar();
+        matHoodie.color.setHex(ch.hoodie);
+        matAccent.color.setHex(ch.accent);
+        matPants.color.setHex(ch.pants);
+        matShoe.color.setHex(ch.shoe);
+        matSkin.color.setHex(ch.skin);
+        matBeanie.color.setHex(ch.beanie);
+      }
+      applyCharacterVisuals();
+
+      // ---------------- OBSTACLES & COLLECTIBLES ----------------
+      const obstacles = [];
+      const coins = [];
+      const drinkPickups = [];
+
+      const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 16);
+      coinGeo.rotateX(Math.PI / 2);
+      const coinMat = new THREE.MeshStandardMaterial({ color: 0xe2bd59, metalness: 0.75, roughness: 0.25 });
+
+      function createObstacleMesh(type) {
+        const g = new THREE.Group();
+        if (type === 'parcel') {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.25, 1.35), new THREE.MeshStandardMaterial({ color: 0x8c6239, roughness: 0.9 }));
+          box.position.y = 0.625;
+          box.castShadow = true;
+          g.add(box);
+          const tape = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.27, 1.37), new THREE.MeshStandardMaterial({ color: 0xc9a23f, roughness: 0.5 }));
+          tape.position.y = 0.625;
+          g.add(tape);
+          const label = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.04), new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.85 }));
+          label.position.set(0.32, 0.78, 0.68);
+          g.add(label);
+          g.userData = { hitW: 1.25, hitH: 1.2, low: false };
+        } else if (type === 'cap') {
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.8 }));
+          dome.position.y = 0.35;
+          g.add(dome);
+          const brim = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.55), new THREE.MeshStandardMaterial({ color: 0xb88f32, roughness: 0.6 }));
+          brim.position.set(0, 0.32, 0.42);
+          g.add(brim);
+          const topBtn = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshStandardMaterial({ color: 0xe2bd59, metalness: 0.4, roughness: 0.4 }));
+          topBtn.position.set(0, 0.9, 0);
+          g.add(topBtn);
+          g.userData = { hitW: 1.1, hitH: 0.9, low: false };
+        } else if (type === 'beanie') {
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.78, 14), new THREE.MeshStandardMaterial({ color: 0x5c4738, roughness: 0.92 }));
+          b.position.y = 0.39;
+          g.add(b);
+          const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.51, 0.2, 14), new THREE.MeshStandardMaterial({ color: 0xc9a23f, roughness: 0.85 }));
+          cuff.position.y = 0.14;
+          g.add(cuff);
+          const pom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe2bd59, roughness: 0.9 }));
+          pom.position.y = 0.84;
+          g.add(pom);
+          g.userData = { hitW: 1.05, hitH: 0.85, low: false };
+        } else if (type === 'sneaker') {
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.25, 1.45), new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.8 }));
+          sole.position.y = 0.125;
+          g.add(sole);
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 1.15), new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 0.8 }));
+          upper.position.set(0, 0.45, -0.05);
+          g.add(upper);
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.72), new THREE.MeshStandardMaterial({ color: 0xe2bd59, roughness: 0.45, metalness: 0.45 }));
+          stripe.position.set(0, 0.4, -0.02);
+          g.add(stripe);
+          g.userData = { hitW: 1.05, hitH: 0.78, low: false };
+        } else {
+          // Suspended hoodie (slide under)
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 0.65), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.85 }));
+          bar.position.y = 1.95;
+          g.add(bar);
+          const hood = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), new THREE.MeshStandardMaterial({ color: 0xb88f32, roughness: 0.6 }));
+          hood.position.set(0, 2.35, 0);
+          g.add(hood);
+          const laceL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 6), new THREE.MeshStandardMaterial({ color: 0xf4f4f5 }));
+          laceL.position.set(-0.18, 1.92, 0.34);
+          g.add(laceL);
+          const laceR = laceL.clone();
+          laceR.position.x = 0.18;
+          g.add(laceR);
+          g.userData = { hitW: 1.5, hitH: 2.5, low: true };
+        }
+        return g;
+      }
+
+      function spawnWave() {
+        const types = ['parcel', 'cap', 'beanie', 'sneaker', 'hoodie'];
+        const freeLane = Math.floor(Math.random() * 3);
+        const lanesToFill = [0, 1, 2].filter((l) => l !== freeLane);
+        // Keep waves fair: mostly 1 obstacle, rarely 2
+        const count = Math.random() < 0.22 ? 2 : 1;
+        const chosenLanes = lanesToFill.sort(() => Math.random() - 0.5).slice(0, count);
+
+        for (const l of chosenLanes) {
+          const type = types[Math.floor(Math.random() * types.length)];
+          const mesh = createObstacleMesh(type);
+          mesh.position.set(LANES[l], 0, -96);
+          scene.add(mesh);
+          obstacles.push({ mesh, lane: l, ...mesh.userData });
+        }
+
+        // Coins on free lane or adjacent
+        const coinLane = Math.random() < 0.7 ? freeLane : Math.floor(Math.random() * 3);
+        for (let i = 0; i < 3; i++) {
+          const c = new THREE.Mesh(coinGeo, coinMat);
+          c.position.set(LANES[coinLane], 1.15, -92 - i * 3.2);
+          scene.add(c);
+          coins.push(c);
+        }
+      }
+
+      function spawnDrink() {
+        // 22% șansă să apară Apă/Cafea (scade alcoolemia)
+        const isWater = Math.random() < 0.22;
+        const d = isWater
+          ? { id: 'water', name: 'Apă', color: 0x38bdf8, alcohol: -28, buff: 'water', dur: 0, desc: '-28% alcoolemie!' }
+          : DRINKS[Math.floor(Math.random() * DRINKS.length)];
+        const lane = Math.floor(Math.random() * 3);
+        const g = new THREE.Group();
+        const bottle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.22, 0.92, 12),
+          new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.25, metalness: 0.15 })
+        );
+        bottle.position.y = 1.2;
+        g.add(bottle);
+        const neck = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.12, 0.26, 10),
+          new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.2 })
+        );
+        neck.position.y = 1.75;
+        g.add(neck);
+        g.position.set(LANES[lane], 0, -98);
+        scene.add(g);
+        drinkPickups.push({ mesh: g, lane, drink: d });
+      }
+
+      function clearEntities() {
+        for (const o of obstacles) scene.remove(o.mesh);
+        obstacles.length = 0;
+        for (const c of coins) scene.remove(c);
+        coins.length = 0;
+        for (const d of drinkPickups) scene.remove(d.mesh);
+        drinkPickups.length = 0;
+      }
+
+      // ---------------- GAMEPLAY ACTIONS ----------------
+      function shiftLane(dir) {
+        if (!state.running || state.paused) return;
+        const next = Math.max(0, Math.min(2, state.lane + dir));
+        if (next !== state.lane) {
+          state.lane = next;
+          SFX.lane();
+        }
+      }
+
+      function jump() {
+        if (!state.running || state.paused || state.isJumping) return;
+        state.isJumping = true;
+        state.vy = 11.4 + getActiveSneaker().jumpBonus;
+        SFX.jump();
+      }
+
+      function slide() {
+        if (!state.running || state.paused) return;
+        state.isSliding = true;
+        state.slideTimer = 0.65;
+        if (state.isJumping) state.vy = -12;
+        SFX.slide();
+      }
+
+      function applyDrink(drink) {
+        SFX.drink();
+        if (drink.buff === 'water') {
+          state.alcohol = Math.max(0, state.alcohol + drink.alcohol);
+          showFloat('-28% ALCOOL');
+          showToast('Apă colectată — ți-a scăzut amețeala!');
+          updateHUD();
+          return;
+        }
+        const resist = getActiveSneaker().alcResist;
+        state.alcohol = Math.min(100, state.alcohol + drink.alcohol * (1 - resist));
+        if (state.alcohol > 72) {
+          // Over-limit penalty
+          state.buffs.magnet = 0;
+          state.buffs.mult = 0;
+          state.coins = Math.max(0, state.coins - 12);
+          showToast(`${drink.name}: Prea mult! Amețeală mare & -12 monede!`);
+        } else {
+          if (drink.buff === 'magnet') state.buffs.magnet = drink.dur;
+          if (drink.buff === 'mult') state.buffs.mult = drink.dur;
+          if (drink.buff === 'slow') state.buffs.slow = drink.dur;
+          if (drink.buff === 'gold') {
+            state.buffs.gold = drink.dur;
+            state.coins += 15;
+          }
+          if (drink.buff === 'shield') {
+            state.shields = Math.min(3, state.shields + 1);
+            state.coins += 10;
+          }
+          showFloat(drink.name.toUpperCase());
+          showToast(`${drink.name} colectat — ${drink.desc}`);
+        }
+        updateHUD();
+      }
+
+      function triggerGameOver(reason) {
+        SFX.hit();
+        state.running = false;
+        if (state.distance > state.highScore) {
+          state.highScore = Math.floor(state.distance);
+        }
+        refreshMarket();
+        persistSave();
+        document.getElementById('gameover-reason').textContent = reason;
+        document.getElementById('go-score').textContent = Math.floor(state.score);
+        document.getElementById('go-dist').textContent = `${Math.floor(state.distance)}m`;
+        document.getElementById('go-record').textContent = `${Math.floor(state.highScore)}m`;
+        document.getElementById('overlay-gameover').classList.remove('hidden');
+      }
+
+      function resetRun() {
+        clearEntities();
+        state.score = 0;
+        state.distance = 0;
+        state.zoneIdx = 0;
+        scene.background.setHex(ZONES[0].sky);
+        fog.color.setHex(ZONES[0].fog);
+        roadMat.color.setHex(ZONES[0].road);
+        state.nextCheckpoint = CHECKPOINT_STEP;
+        state.alcohol = 0;
+        state.speed = 17;
+        state.lane = 1;
+        state.laneX = 0;
+        state.y = 0;
+        state.vy = 0;
+        state.isJumping = false;
+        state.isSliding = false;
+        state.slideTimer = 0;
+        state.invulnTimer = 0;
+        state.buffs = { magnet: 0, mult: 0, slow: 0, gold: 0 };
+        state.spawnTimer = 0.7;
+        state.drinkSpawnTimer = 2.8;
+        state.paused = false;
+        state.running = true;
+        hideAllOverlays();
+        updateHUD();
+      }
+
+      // ---------------- SHOP, SNEAKERS & RESELL ----------------
+      function renderShop() {
+        const list = document.getElementById('shop-list');
+        list.innerHTML = '';
+
+        const tabs = [
+          ['tab-chars', 'chars'],
+          ['tab-sneakers', 'sneakers'],
+          ['tab-resell', 'resell']
+        ];
+        for (const [id, key] of tabs) {
+          const el = document.getElementById(id);
+          el.className = state.shopTab === key
+            ? 'gold-btn rounded-xl px-3 py-1.5'
+            : 'rounded-xl bg-zinc-800 px-3 py-1.5 text-zinc-200 hover:bg-zinc-700';
+        }
+
+        if (state.shopTab === 'sneakers') {
+          for (const sn of SNEAKERS) {
+            const owned = state.ownedSneakers.includes(sn.id);
+            const active = state.activeSneaker === sn.id;
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl bg-zinc-900/90 p-3.5 border border-zinc-800 flex flex-col justify-between';
+            card.innerHTML = `
+              <div>
+                <div class="flex items-center justify-between">
+                  <div class="font-extrabold text-white">${sn.name}</div>
+                  <div class="text-xs font-bold text-amber-400">${owned ? 'Deținut' : sn.price + ' monede'}</div>
+                </div>
+                <p class="mt-1 text-xs text-zinc-400">${sn.desc}</p>
+              </div>
+              <div class="mt-3"></div>
+            `;
+            const btn = document.createElement('button');
+            btn.className = active ? 'w-full rounded-xl bg-amber-400/20 py-2 text-xs font-bold text-amber-300' : 'gold-btn w-full rounded-xl py-2 text-xs';
+            btn.textContent = owned ? (active ? 'Echipat' : 'Echipează') : 'Cumpără';
+            btn.onclick = () => {
+              if (owned) {
+                state.activeSneaker = sn.id;
+                persistSave();
+                renderShop();
+              } else {
+                if (state.coins < sn.price) return showToast('Nu ai suficiente monede.');
+                state.coins -= sn.price;
+                state.ownedSneakers.push(sn.id);
+                state.activeSneaker = sn.id;
+                persistSave();
+                updateHUD();
+                renderShop();
+                SFX.win();
+                showToast(`Ai cumpărat ${sn.name}!`);
+              }
+            };
+            card.lastElementChild.appendChild(btn);
+            list.appendChild(card);
+          }
+          return;
+        }
+
+        if (state.shopTab === 'resell') {
+          for (const item of RESELL_ITEMS) {
+            const qty = state.resellInv[item.id] || 0;
+            const price = state.marketPrices[item.id];
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl bg-zinc-900/90 p-3.5 border border-zinc-800 flex flex-col justify-between';
+            card.innerHTML = `
+              <div>
+                <div class="flex items-center justify-between">
+                  <div class="font-extrabold text-white">${item.name}</div>
+                  <div class="text-xs font-bold text-amber-400">${price} monede</div>
+                </div>
+                <p class="mt-1 text-xs text-zinc-400">În stoc: <strong class="text-white">${qty}</strong> • Prețul se schimbă după cursă.</p>
+              </div>
+              <div class="mt-3 flex gap-2"></div>
+            `;
+            const buyBtn = document.createElement('button');
+            buyBtn.className = 'gold-btn flex-1 rounded-xl py-2 text-xs';
+            buyBtn.textContent = 'Cumpără';
+            buyBtn.onclick = () => {
+              if (state.coins < price) return showToast('Nu ai suficiente monede.');
+              state.coins -= price;
+              state.resellInv[item.id] = (state.resellInv[item.id] || 0) + 1;
+              persistSave();
+              updateHUD();
+              renderShop();
+              SFX.coin();
+            };
+            const sellBtn = document.createElement('button');
+            sellBtn.className = 'rounded-xl bg-zinc-800 flex-1 py-2 text-xs font-bold hover:bg-zinc-700';
+            sellBtn.textContent = 'Vinde';
+            sellBtn.onclick = () => {
+              if ((state.resellInv[item.id] || 0) <= 0) return showToast('Nu ai produsul în stoc.');
+              state.resellInv[item.id] -= 1;
+              state.coins += price;
+              persistSave();
+              updateHUD();
+              renderShop();
+              SFX.win();
+              showToast(`Vândut ${item.name} cu ${price} monede!`);
+            };
+            card.lastElementChild.appendChild(buyBtn);
+            card.lastElementChild.appendChild(sellBtn);
+            list.appendChild(card);
+          }
+          return;
+        }
+
+        for (const ch of CHARACTERS) {
+          const owned = state.ownedChars.includes(ch.id);
+          const active = state.activeChar === ch.id;
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl bg-zinc-900/90 p-3.5 border border-zinc-800 flex flex-col justify-between';
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between">
+                <div class="font-extrabold text-white">${ch.name} <span class="text-xs font-medium text-amber-300">(${ch.gender})</span></div>
+                <div class="text-xs font-bold text-amber-400">${owned ? 'Deținut' : ch.price + ' monede'}</div>
+              </div>
+              <p class="mt-1 text-xs text-zinc-400">${ch.desc}</p>
+            </div>
+            <div class="mt-3 flex gap-2"></div>
+          `;
+          const actions = card.lastElementChild;
+          if (owned) {
+            const btn = document.createElement('button');
+            btn.className = active ? 'w-full rounded-xl bg-amber-400/20 py-2 text-xs font-bold text-amber-300' : 'gold-btn w-full rounded-xl py-2 text-xs';
+            btn.textContent = active ? 'Activ' : 'Selectează';
+            btn.onclick = () => {
+              state.activeChar = ch.id;
+              applyCharacterVisuals();
+              renderShop();
+            };
+            actions.appendChild(btn);
+          } else {
+            const buyBtn = document.createElement('button');
+            buyBtn.className = 'gold-btn flex-1 rounded-xl py-2 text-xs';
+            buyBtn.textContent = 'Cumpără';
+            buyBtn.onclick = () => {
+              if (state.coins < ch.price) return showToast('Nu ai suficiente monede.');
+              state.coins -= ch.price;
+              state.ownedChars.push(ch.id);
+              state.activeChar = ch.id;
+              applyCharacterVisuals();
+              updateHUD();
+              renderShop();
+              SFX.win();
+              showToast(`Ai cumpărat ${ch.name}!`);
+            };
+            const offerInput = document.createElement('input');
+            offerInput.type = 'number';
+            offerInput.min = '1';
+            offerInput.max = String(ch.price - 1);
+            offerInput.value = String(Math.floor(ch.price * 0.75));
+            offerInput.className = 'w-20 rounded-xl bg-zinc-950 border border-amber-400/40 px-2 py-2 text-xs font-bold text-amber-300 text-center focus:outline-none focus:border-amber-400';
+
+            const negBtn = document.createElement('button');
+            negBtn.className = 'rounded-xl bg-zinc-800 px-3 py-2 text-xs font-bold hover:bg-zinc-700';
+            negBtn.textContent = 'Oferă';
+            negBtn.onclick = () => {
+              const offer = Math.floor(Number(offerInput.value));
+              if (!offer || offer <= 0) return showToast('Introdu o sumă validă.');
+              if (offer >= ch.price) return showToast('Oferta e cât prețul întreg — apasă Cumpără.');
+              if (state.coins < offer) return showToast(`Nu ai ${offer} monede pentru ofertă.`);
+              const ratio = offer / ch.price;
+              const chance = ratio < 0.45 ? 0.08 : ratio < 0.65 ? 0.35 : ratio < 0.8 ? 0.62 : 0.86;
+              if (Math.random() < chance) {
+                state.coins -= offer;
+                state.ownedChars.push(ch.id);
+                state.activeChar = ch.id;
+                applyCharacterVisuals();
+                updateHUD();
+                renderShop();
+                SFX.win();
+                showToast(`Acceptat! Ai luat ${ch.name} la ${offer} monede.`);
+              } else {
+                SFX.lose();
+                showToast(`Refuzat! Oferă mai aproape de ${ch.price}.`);
+              }
+            };
+            actions.appendChild(buyBtn);
+            actions.appendChild(offerInput);
+            actions.appendChild(negBtn);
+          }
+          list.appendChild(card);
+        }
+      }
+
+      let diceRolling = false;
+      let diceRolledOnce = false;
+      function openDice(mode) {
+        state.mode = mode;
+        state.paused = true;
+        diceRolledOnce = false;
+        const rollBtn = document.getElementById('btn-roll-dice');
+        rollBtn.disabled = false;
+        rollBtn.classList.remove('opacity-50', 'pointer-events-none');
+        document.getElementById('stake-row').classList.toggle('hidden', mode === 'checkpoint');
+        document.getElementById('dice-title').textContent = mode === 'checkpoint' ? `Checkpoint ${state.nextCheckpoint - CHECKPOINT_STEP}m` : 'Barbut Stradal';
+        document.getElementById('dice-sub').textContent = mode === 'checkpoint'
+          ? 'Ai o singură aruncare! Bonus garantat după zaruri.'
+          : 'Alege miza. Poți arunca o singură dată pe rundă.';
+        document.getElementById('dice-result').textContent = 'Apasă pe „Aruncă Zarurile”.';
+        document.getElementById('overlay-dice').classList.remove('hidden');
+      }
+
+      function rollDice() {
+        if (diceRolling || diceRolledOnce) return;
+        const isCheckpoint = state.mode === 'checkpoint';
+        const stake = state.stakeMode === 'all' ? Math.max(25, Math.floor(state.coins)) : Number(state.stakeMode);
+        if (!isCheckpoint && state.coins < stake) {
+          showToast(`Ai nevoie de ${stake} monede pentru această miză.`);
+          return;
+        }
+        if (!isCheckpoint) state.coins -= stake;
+
+        diceRolling = true;
+        diceRolledOnce = true;
+        const rollBtn = document.getElementById('btn-roll-dice');
+        rollBtn.disabled = true;
+        rollBtn.classList.add('opacity-50', 'pointer-events-none');
+        const d1 = document.getElementById('die-1');
+        const d2 = document.getElementById('die-2');
+        d1.classList.add('die-spin');
+        d2.classList.add('die-spin');
+
+        let ticks = 0;
+        const iv = setInterval(() => {
+          ticks++;
+          d1.textContent = String(1 + Math.floor(Math.random() * 6));
+          d2.textContent = String(1 + Math.floor(Math.random() * 6));
+          if (ticks >= 10) {
+            clearInterval(iv);
+            const r1 = 1 + Math.floor(Math.random() * 6);
+            const r2 = 1 + Math.floor(Math.random() * 6);
+            d1.textContent = String(r1);
+            d2.textContent = String(r2);
+            d1.classList.remove('die-spin');
+            d2.classList.remove('die-spin');
+            diceRolling = false;
+
+            const sum = r1 + r2;
+            const resEl = document.getElementById('dice-result');
+            if (isCheckpoint) {
+              if (r1 === r2) {
+                state.coins += 120;
+                state.shields = Math.min(3, state.shields + 1);
+                resEl.textContent = `Dublă (${r1} + ${r2})! +120 monede & +1 Scut!`;
+                SFX.win();
+              } else {
+                const bonus = 15 + sum * 5;
+                state.coins += bonus;
+                resEl.textContent = `Checkpoint (${r1} + ${r2} = ${sum})! +${bonus} monede bonus.`;
+                SFX.win();
+              }
+            } else if (r1 === r2) {
+              const winAmt = Math.round(stake * 2.8);
+              state.coins += winAmt;
+              state.shields = Math.min(3, state.shields + 1);
+              resEl.textContent = `Dublă (${r1} + ${r2} = ${sum})! +${winAmt} monede & +1 Scut!`;
+              addMissionProgress('barbut', 1);
+              SFX.win();
+            } else if (sum >= 7) {
+              const winAmt = Math.round(stake * 1.8);
+              state.coins += winAmt;
+              resEl.textContent = `Câștig (${r1} + ${r2} = ${sum})! +${winAmt} monede.`;
+              SFX.win();
+            } else {
+              resEl.textContent = `Ghinion (${r1} + ${r2} = ${sum}).`;
+              SFX.lose();
+            }
+            persistSave();
+            updateHUD();
+          }
+        }, 70);
+      }
+
+      // ---------------- HUD ----------------
+      function updateHUD() {
+        hudScore.textContent = String(Math.floor(state.score));
+        hudCoins.textContent = String(Math.floor(state.coins));
+        hudDist.textContent = `${Math.floor(state.distance)}m`;
+        hudShield.textContent = String(state.shields);
+        hudZone.textContent = ZONES[state.zoneIdx].name;
+        const startRec = document.getElementById('start-record');
+        if (startRec) startRec.textContent = `${Math.floor(state.highScore)}m`;
+        const m = MISSIONS[state.missionIdx % MISSIONS.length];
+        missionBadge.textContent = `${m.label}: ${state.missionProg}/${m.target}`;
+
+        const alc = Math.round(state.alcohol);
+        alcoholBar.style.width = `${alc}%`;
+        alcoholVal.textContent = `${alc}%`;
+        alcoholBar.className = `h-full rounded-full transition-all duration-200 ${
+          alc > 72 ? 'bg-red-500' : alc > 45 ? 'bg-orange-400' : 'bg-amber-400'
+        }`;
+
+        buffsStrip.innerHTML = '';
+        const labels = [
+          ['magnet', 'Magnet'],
+          ['mult', '2x Scor'],
+          ['slow', 'Control'],
+          ['gold', 'Gold']
+        ];
+        for (const [k, label] of labels) {
+          if (state.buffs[k] > 0) {
+            const chip = document.createElement('div');
+            chip.className = 'glass rounded-full px-2.5 py-1 text-amber-200';
+            chip.textContent = `${label} ${state.buffs[k].toFixed(1)}s`;
+            buffsStrip.appendChild(chip);
+          }
+        }
+      }
+
+      // ---------------- INPUTS ----------------
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') shiftLane(-1);
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') shiftLane(1);
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') jump();
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') slide();
+      });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      canvas.addEventListener('touchstart', (e) => {
+        if (!e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+          shiftLane(dx > 0 ? 1 : -1);
+        } else if (dy < -28) {
+          jump();
+        } else if (dy > 28) {
+          slide();
+        }
+      }, { passive: true });
+
+      document.getElementById('btn-start').onclick = resetRun;
+      document.getElementById('btn-retry').onclick = resetRun;
+      document.getElementById('btn-mute').onclick = (e) => {
+        state.muted = !state.muted;
+        e.currentTarget.textContent = state.muted ? '🔇' : '🔊';
+      };
+      document.getElementById('btn-pause').onclick = () => {
+        if (!state.running) return;
+        state.paused = !state.paused;
+        document.getElementById('overlay-pause').classList.toggle('hidden', !state.paused);
+      };
+      document.getElementById('btn-resume').onclick = () => {
+        state.paused = false;
+        document.getElementById('overlay-pause').classList.add('hidden');
+      };
+      document.getElementById('btn-pause-restart').onclick = resetRun;
+      document.getElementById('tab-chars').onclick = () => { state.shopTab = 'chars'; renderShop(); };
+      document.getElementById('tab-sneakers').onclick = () => { state.shopTab = 'sneakers'; renderShop(); };
+      document.getElementById('tab-resell').onclick = () => { state.shopTab = 'resell'; renderShop(); };
+      document.querySelectorAll('.stake-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.stakeMode = btn.dataset.stake;
+          document.querySelectorAll('.stake-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'stake-btn gold-btn rounded-xl px-2.5 py-1.5'
+              : 'stake-btn rounded-xl bg-zinc-800 px-2.5 py-1.5 text-zinc-200';
+          });
+        };
+      });
+      document.getElementById('btn-shop').onclick = () => {
+        state.paused = true;
+        renderShop();
+        document.getElementById('overlay-shop').classList.remove('hidden');
+      };
+      document.getElementById('close-shop').onclick = () => {
+        document.getElementById('overlay-shop').classList.add('hidden');
+        state.paused = false;
+      };
+      document.getElementById('btn-barbut').onclick = () => openDice('barbut');
+      document.getElementById('btn-roll-dice').onclick = rollDice;
+      document.getElementById('btn-close-dice').onclick = () => {
+        document.getElementById('overlay-dice').classList.add('hidden');
+        state.paused = false;
+      };
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ---------------- LOOP ----------------
+      let lastTime = performance.now();
+      let hudAcc = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.running && !state.paused) {
+          // Alcohol decay & buff timers
+          state.alcohol = Math.max(0, state.alcohol - dt * 2.1);
+          for (const k of Object.keys(state.buffs)) {
+            state.buffs[k] = Math.max(0, state.buffs[k] - dt);
+          }
+
+          const mult = state.buffs.mult > 0 ? 2 : 1;
+          const speedFactor = state.buffs.slow > 0 ? 0.78 : 1;
+          state.speed = Math.min(31, 17 + state.distance * 0.014) * speedFactor;
+
+          const dz = state.speed * dt;
+          state.distance += dz * 0.65;
+          state.score += dz * 1.4 * mult;
+          updateBeat(dt);
+
+          // Schimbare cartier la fiecare 500m: Vest -> Malu Roșu -> Nord -> Depozitul (Centru)
+          const nextZoneIdx = Math.floor(state.distance / 500) % ZONES.length;
+          if (nextZoneIdx !== state.zoneIdx) {
+            state.zoneIdx = nextZoneIdx;
+            const z = ZONES[state.zoneIdx];
+            scene.background.setHex(z.sky);
+            fog.color.setHex(z.fog);
+            roadMat.color.setHex(z.road);
+            showFloat(z.name.toUpperCase());
+            showToast(`Ai intrat în cartierul: ${z.name}`);
+          }
+
+          if (state.distance >= state.nextCheckpoint) {
+            state.nextCheckpoint += CHECKPOINT_STEP;
+            openDice('checkpoint');
+          }
+
+          // Scroll markers & buildings
+          for (const m of laneMarkers) {
+            m.position.z += dz;
+            if (m.position.z > 14) m.position.z -= TRACK_LEN - 12;
+          }
+          for (const b of buildings) {
+            b.position.z += dz;
+            if (b.position.z > 20) b.position.z -= 16 * 18;
+          }
+
+          // Spawning
+          state.spawnTimer -= dt;
+          if (state.spawnTimer <= 0) {
+            spawnWave();
+            state.spawnTimer = Math.max(0.95, 1.85 - state.speed * 0.025);
+          }
+
+          state.drinkSpawnTimer -= dt;
+          if (state.drinkSpawnTimer <= 0) {
+            spawnDrink();
+            state.drinkSpawnTimer = 3.6 + Math.random() * 2.6;
+          }
+
+          // Player lateral movement + alcohol wobble
+          const targetX = LANES[state.lane];
+          state.laneX += (targetX - state.laneX) * Math.min(1, dt * 13);
+          state.wobblePhase += dt * 7;
+          const drunkFactor = Math.max(0, (state.alcohol - 45) / 55);
+          const wobbleX = Math.sin(state.wobblePhase) * drunkFactor * 0.65;
+
+          // Jump & Slide
+          if (state.isJumping) {
+            state.y += state.vy * dt;
+            state.vy -= 30 * dt;
+            if (state.y <= 0) {
+              state.y = 0;
+              state.vy = 0;
+              state.isJumping = false;
+            }
+          }
+          if (state.isSliding) {
+            state.slideTimer -= dt;
+            if (state.slideTimer <= 0) state.isSliding = false;
+          }
+
+          if (state.invulnTimer > 0) state.invulnTimer -= dt;
+          bodyPivot.visible = state.invulnTimer <= 0 || Math.floor(now / 80) % 2 === 0;
+
+          // Linia de RECORD pe asfalt
+          if (state.highScore > 0) {
+            const distToRecord = (state.highScore - state.distance) / 0.65;
+            if (distToRecord > -10 && distToRecord < 95) {
+              recordLine.visible = true;
+              recordLine.position.set(0, 0.03, -distToRecord);
+            } else {
+              recordLine.visible = false;
+            }
+          } else {
+            recordLine.visible = false;
+          }
+
+          // Human running animation
+          state.runPhase += dt * (state.speed * 0.72);
+          const s = Math.sin(state.runPhase);
+          const c = Math.cos(state.runPhase);
+          const laneTilt = (state.laneX - targetX) * 0.12;
+          legL.rotation.x = s * 0.78;
+          legR.rotation.x = -s * 0.78;
+          armL.rotation.x = -s * 0.68;
+          armR.rotation.x = s * 0.68;
+          bodyPivot.rotation.z = -c * 0.05 + laneTilt + Math.cos(state.wobblePhase) * drunkFactor * 0.14;
+          bodyPivot.position.y = Math.abs(s) * 0.06;
+          bodyPivot.scale.y = state.isSliding ? 0.56 : 1;
+          playerGroup.position.set(Math.max(-2.9, Math.min(2.9, state.laneX + wobbleX)), state.y, 0);
+
+          // Coins
+          for (let i = coins.length - 1; i >= 0; i--) {
+            const coin = coins[i];
+            coin.position.z += dz;
+            coin.rotation.y += dt * 3.8;
+            if (state.buffs.magnet > 0 && coin.position.z > -16 && coin.position.z < 2) {
+              coin.position.x += (playerGroup.position.x - coin.position.x) * Math.min(1, dt * 8);
+              coin.position.y += (1.1 + state.y - coin.position.y) * Math.min(1, dt * 8);
+            }
+            const dx = Math.abs(coin.position.x - playerGroup.position.x);
+            const dzHit = Math.abs(coin.position.z - 0);
+            if (dx < 1.05 && dzHit < 1.25) {
+              const coinGain = Math.round(1 * mult * (1 + getActiveSneaker().coinBonus));
+              state.coins += coinGain;
+              state.score += 10 * mult;
+              addMissionProgress('coins', coinGain);
+              if (mult > 1) showFloat(`+${coinGain} (2x!)`);
+              SFX.coin();
+              scene.remove(coin);
+              coins.splice(i, 1);
+            } else if (coin.position.z > 14) {
+              scene.remove(coin);
+              coins.splice(i, 1);
+            }
+          }
+
+          // Drinks
+          for (let i = drinkPickups.length - 1; i >= 0; i--) {
+            const d = drinkPickups[i];
+            d.mesh.position.z += dz;
+            d.mesh.rotation.y += dt * 2.5;
+            const dx = Math.abs(d.mesh.position.x - playerGroup.position.x);
+            const dzHit = Math.abs(d.mesh.position.z - 0);
+            if (dx < 1.1 && dzHit < 1.3) {
+              applyDrink(d.drink);
+              scene.remove(d.mesh);
+              drinkPickups.splice(i, 1);
+            } else if (d.mesh.position.z > 14) {
+              scene.remove(d.mesh);
+              drinkPickups.splice(i, 1);
+            }
+          }
+
+          // Obstacles
+          for (let i = obstacles.length - 1; i >= 0; i--) {
+            const o = obstacles[i];
+            o.mesh.position.z += dz;
+            const dx = Math.abs(o.mesh.position.x - playerGroup.position.x);
+            const dzHit = Math.abs(o.mesh.position.z - 0);
+            if (dx < o.hitW * 0.58 && dzHit < 1.05 && state.invulnTimer <= 0) {
+              const dodged = o.low ? state.isSliding : state.y > o.hitH * 0.72;
+              if (!dodged) {
+                if (state.shields > 0) {
+                  state.shields -= 1;
+                  state.invulnTimer = 1.2;
+                  SFX.shield();
+                  showToast('Scutul te-a salvat!');
+                  scene.remove(o.mesh);
+                  obstacles.splice(i, 1);
+                  continue;
+                } else {
+                  triggerGameOver('Ai lovit un obstacol pe traseu.');
+                  break;
+                }
+              }
+            }
+            if (o.mesh.position.z > 14) {
+              addMissionProgress('avoid', 1);
+              scene.remove(o.mesh);
+              obstacles.splice(i, 1);
+            }
+          }
+
+          // Drunk camera & visibility effects
+          vignette.style.opacity = String(Math.min(0.95, drunkFactor * 1.15));
+          canvas.style.filter = drunkFactor > 0.15 ? `blur(${(drunkFactor * 3.2).toFixed(1)}px)` : 'none';
+          fog.density = 0.015 + drunkFactor * 0.025;
+
+          camera.position.x += (playerGroup.position.x * 0.42 - camera.position.x) * Math.min(1, dt * 6);
+          camera.position.y = 4.3 + state.y * 0.25;
+          camera.lookAt(playerGroup.position.x * 0.25, 1.35 + state.y * 0.2, -16);
+          camera.rotation.z = Math.sin(state.wobblePhase * 0.7) * drunkFactor * 0.14;
+
+          shieldRing.visible = state.shields > 0;
+          shieldRing.rotation.y += dt * 2.4;
+
+          hudAcc += dt;
+          if (hudAcc >= 0.08) {
+            hudAcc = 0;
+            updateHUD();
+          }
+        } else {
+          camera.lookAt(0, 1.4, -16);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      updateHUD();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

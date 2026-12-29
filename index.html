@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Reseller Run</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <!-- START -->
+    <div id="start-screen" class="screen">
+      <h1>RESELLER RUN</h1>
+      <p class="subtitle">Alérgă • Negociază • Domină cartierul</p>
+      <div class="stats-preview">
+        <span>💰 <span id="menu-coins">0</span></span>
+        <span>👟 <span id="menu-sneakers">0</span></span>
+      </div>
+      <button id="btn-start" class="btn primary">START RUN</button>
+      <button id="btn-skins" class="btn">SKIN-URI & NEGOCIERE</button>
+      <button id="btn-dice" class="btn">ZARURI & ADIDAȘI</button>
+      <div class="info">
+        <p>← → swipe / săgeți &nbsp;|&nbsp; ↑ spațiu = săritură &nbsp;|&nbsp; ↓ = slide</p>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="score">💰 <span id="score">0</span></div>
+        <div class="distance">📍 <span id="distance">0</span>m</div>
+        <div class="powerup" id="powerup-display"></div>
+      </div>
+      <div class="hud-district" id="district-name">CENTRU</div>
+      <div class="hud-bottom">
+        <button id="btn-pause" class="btn small">❚❚</button>
+      </div>
+    </div>
+
+    <!-- NEGOTIATE -->
+    <div id="negotiate-screen" class="screen hidden">
+      <h2>NEGOCIERE</h2>
+      <div class="dealer-box">
+        <div class="dealer-face" id="dealer-face">😤</div>
+        <div class="dealer-mood">Dispoziție: <span id="dealer-mood-text">Neutru</span></div>
+      </div>
+      <div class="skin-preview">
+        <div class="skin-icon" id="skin-icon">👤</div>
+        <div class="skin-name" id="skin-name">Skin</div>
+      </div>
+      <div class="price-info">
+        <p>Preț cerut: <strong id="asked-price">150</strong> 💰</p>
+        <p>Oferta ta: <strong id="your-offer">50</strong> 💰</p>
+      </div>
+      <input type="range" id="offer-slider" min="10" max="300" value="50" />
+      <div class="negotiate-buttons">
+        <button id="btn-offer" class="btn primary">OFERĂ PREȚUL</button>
+        <button id="btn-details" class="btn">CER DETALII</button>
+        <button id="btn-cancel-neg" class="btn danger">PLEACĂ</button>
+      </div>
+      <div id="dealer-message" class="dealer-msg">Hai, spune cât dai...</div>
+      <div class="round-info">Rundă <span id="neg-round">1</span>/5</div>
+    </div>
+
+    <!-- SKINS -->
+    <div id="skins-screen" class="screen hidden">
+      <h2>SKIN-URI</h2>
+      <div id="skins-list" class="skins-grid"></div>
+      <button id="btn-back-skins" class="btn">ÎNAPOI</button>
+    </div>
+
+    <!-- DICE & SNEAKERS -->
+    <div id="dice-screen" class="screen hidden">
+      <h2>ZARURI & ADIDAȘI</h2>
+      <p class="subtitle">Cumperi zaruri → dai → poți câștiga adidași cu puteri</p>
+      
+      <div class="dice-area">
+        <div class="dice-display" id="dice-result">?</div>
+        <button id="btn-buy-dice" class="btn primary">CUMPĂRĂ ZAR (40 💰)</button>
+        <button id="btn-roll" class="btn" disabled>DĂ ZARUL</button>
+      </div>
+
+      <h3>Adidașii tăi</h3>
+      <div id="sneakers-list" class="sneakers-grid"></div>
+      <button id="btn-back-dice" class="btn">ÎNAPOI</button>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="gameover-screen" class="screen hidden">
+      <h2>GAME OVER</h2>
+      <p class="big-score">Scor: <span id="final-score">0</span></p>
+      <p>Distanță: <span id="final-distance">0</span>m</p>
+      <p>Cartier maxim: <span id="final-district">Centru</span></p>
+      <button id="btn-retry" class="btn primary">DIN NOU</button>
+      <button id="btn-menu" class="btn">MENIU</button>
+    </div>
+
+    <!-- PAUSE -->
+    <div id="pause-screen" class="screen hidden">
+      <h2>PAUZĂ</h2>
+      <button id="btn-resume" class="btn primary">CONTINUĂ</button>
+      <button id="btn-quit" class="btn danger">IESI LA MENIU</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
